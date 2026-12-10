@@ -456,6 +456,9 @@ LM_LANG.en = {
     'mob.golem': 'Golem', 'mob.scorpion': 'Scorpion', 'mob.bat': 'Bat', 'mob.golem_corrupt': 'Corrupted golem',
     'mob.spider_giant': 'Giant spider', 'mob.crawler': 'Deep crawler',
     // ---- 3.5: killers, battlefield, hideouts, weapons and bombs ----
+    'event.raid': 'Killer raid',
+    'event.raid.text': 'A squad of killers is hunting you. Take them down!',
+    'event.raid.warn': 'Killers have picked up your trail!',
     'mob.killer': 'Killer', 'mob.brute': 'Brute', 'mob.bomber': 'Bomber', 'mob.sniper': 'Marksman',
     'boss.warlord': 'Warlord',
     'item.gold_sword': 'Gold sword',

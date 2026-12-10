@@ -237,7 +237,7 @@ LM.game = {
         this.inv = {};
         this.mats = {};
         this.armor = false;
-        this.weapons = { wood_sword: LM.WEAPONS.wood_sword.durability };
+        this.weapons = { wood_sword: LM.WEAPONS.wood_sword.durability, bomb: 2 };   // 3.5 : deux bombes pour commencer
         this.weapon = 'wood_sword';
         this.ammo = 0;
         this.selected = mode === 'creative' ? 'dirt' : null;
@@ -1215,6 +1215,11 @@ LM.game = {
                     if (ids.has(LM.world.get(px + dx, py + dy, pz + dz))) { best = d2; tx = px + dx + 0.5; ty = py + dy + 0.5; tz = pz + dz + 0.5; }
                 }
             }
+        }
+        // 3.5 : sans objectif de quête, la flèche mène au champ de bataille quand il est à portée
+        if (tx === null && this.mode === 'survival' && !this.dead && LM.danger.tier() >= 1) {
+            const b = LM.battle.place();
+            if (b && Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 140) { tx = b.x + 0.5; ty = b.y + 1; tz = b.z + 0.5; }
         }
         if (tx === null) { el.hidden = true; this._guide = null; return; }
         const dist = Math.hypot(tx - P.pos.x, tz - P.pos.z);

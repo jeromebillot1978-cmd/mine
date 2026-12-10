@@ -486,7 +486,7 @@
             let best = null, bestD = Infinity;
             for (const p of cand) {
                 const d = Math.hypot(p.x, p.z);
-                if (d < 85 || d > 190) continue;
+                if (d < 56 || d > 130) continue;     // assez loin pour être un voyage, assez près pour y aller vite
                 if (all.some(o => o !== p && Math.hypot(o.x - p.x, o.z - p.z) < R + 25)) continue;
                 let lo = 999, hi = -999, dry = true;
                 for (let k = 0; k < 9; k++) {

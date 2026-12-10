@@ -856,7 +856,7 @@ LM.ui = {
         el.dataset.ev = ev.key;
         el.querySelector('.ev-title').textContent = LM.t('event.' + ev.key);
         let txt = LM.t('event.' + ev.key + '.text');
-        if ((ev.key === 'attack' || ev.key === 'invasion') && alive !== undefined) txt += ' · ' + LM.t('event.alive', { n: alive });
+        if ((ev.key === 'attack' || ev.key === 'invasion' || ev.key === 'raid') && alive !== undefined) txt += ' · ' + LM.t('event.alive', { n: alive });
         el.querySelector('.ev-text').textContent = txt;
         el.querySelector('.ev-bar div').style.width = Math.max(0, ev.t / ev.dur * 100) + '%';
     },

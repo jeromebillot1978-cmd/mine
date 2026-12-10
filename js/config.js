@@ -289,17 +289,18 @@ LM.SPAWN = [
     { type: 'spider_giant',  where: 'cave', w: 12, tier: 2, maxY: -20 },
     { type: 'golem_corrupt', where: 'cave', w: 10, tier: 2, maxY: -40 },
     // 3.5 — les tueurs rôdent la nuit en surface une fois l'aventure avancée (le champ de bataille en fait apparaître bien plus)
-    { type: 'killer', where: 'surface', time: 'night', w: 14, tier: 2 },
-    { type: 'sniper', where: 'surface', time: 'night', w: 8,  tier: 3 },
-    { type: 'bomber', where: 'surface', time: 'night', w: 8,  tier: 3 },
+    { type: 'killer', where: 'surface', time: 'night', w: 18, tier: 1 },
+    { type: 'sniper', where: 'surface', time: 'night', w: 10, tier: 2 },
+    { type: 'bomber', where: 'surface', time: 'night', w: 10, tier: 2 },
+    { type: 'killer', where: 'cave',    w: 12, tier: 1 },
 ];
 
 // 2.3 — Dangers, événements, mort, récompense de survie
 LM.DANGER = {
     DAY_SPAWN_EVERY: 13,        // s entre deux tentatives d'apparition de jour (divisé selon la progression)
     CAVE_SPAWN_EVERY: 9,        // s en galerie
-    EVENT_FIRST: 240,           // s de jeu avant le premier événement
-    EVENT_EVERY: [200, 360],    // s entre deux événements
+    EVENT_FIRST: 90,            // s de jeu avant le premier événement (3.5 : de l'action tout de suite)
+    EVENT_EVERY: [150, 260],    // s entre deux événements
     DEATH_COIN_LOSS: 0.15,      // part des pièces perdue en réapparaissant au camp
     DEATH_COIN_CAP: 400,        // perte maximum
     FREE_REVIVE_MS: 10 * 60 * 1000,   // une résurrection gratuite toutes les 10 minutes
@@ -362,6 +363,7 @@ LM.CHEST_LOOT = [
     { w: 2, item: 'iron',   qty: [1, 3] },
     { w: 1, item: 'gold',   qty: [1, 2] },
     { w: 1, item: 'ruby',   qty: [1, 1] },
+    { w: 3, item: 'bomb',   qty: [1, 3] },     // 3.5 : on trouve des bombes dans les coffres
 ];
 
 // ------------------------------------------------------------
@@ -412,6 +414,14 @@ LM.BOSSES = {
 // 3.5 — CHAMP DE BATAILLE : un seul lieu par monde, défendu par des vagues de tueurs.
 // Le joueur entre dans l'arène, survit aux vagues, puis au Chef de guerre à la dernière vague.
 // ------------------------------------------------------------
+// 3.5 — RAID DE TUEURS : une escouade vient chercher le joueur, dès le début de l'aventure.
+// n : nombre de tueurs selon le niveau de danger (0 à 3) · types : qui peut venir
+LM.RAID = {
+    count: [1, 2, 3, 4],
+    types: [['killer'], ['killer', 'bomber'], ['killer', 'bomber', 'sniper'], ['killer', 'brute', 'sniper', 'bomber']],
+    coins: 40,                 // + 20 par niveau de danger
+};
+
 LM.BATTLE = {
     RADIUS: 17,              // rayon du terrain construit
     ARENA: 26,               // rayon dans lequel la bataille se déclenche et se joue

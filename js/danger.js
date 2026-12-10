@@ -304,6 +304,8 @@ LM.danger = {
 
     // ---------------- Événements aléatoires ----------------
     EVENTS: {
+        // 3.5 : le raid de tueurs est le seul événement possible dès le début de l'aventure
+        raid:    { dur: 75, ok: () => true },
         cavein:  { dur: 7,  ok: (c) => c.ug && c.tier >= 1 },
         storm:   { dur: 75, ok: (c) => !c.ug && c.tier >= 1 },
         attack:  { dur: 60, ok: (c) => c.tier >= 1 },
@@ -332,6 +334,7 @@ LM.danger = {
         if (key === 'storm') { this._prevWeather = LM.game.weather; LM.game.weather = 'storm'; LM.game.weatherTimer = E.dur + 5; ev.bolt = 3; }
         if (key === 'quake' || key === 'cavein') { this._shake = E.dur; this._shakeAmp = key === 'quake' ? 0.22 : 0.12; ev.rock = 1.2; }
         if (key === 'attack') this._spawnPack(3 + this.tier());
+        if (key === 'raid') this._spawnRaid();
         if (key === 'invasion') ev.spawn = 0;
         LM.ui.renderEvent(ev);
     },
@@ -347,6 +350,18 @@ LM.danger = {
             if (m) this.event.mobs.push(m);
         }
     },
+    // 3.5 — Escouade de tueurs : ils traquent le joueur où qu'il soit (surface ou galerie)
+    _spawnRaid() {
+        const tier = Math.min(3, this.tier()), ctx = this._ctx(), ug = this.underground();
+        const n = LM.RAID.count[tier], types = LM.RAID.types[tier];
+        for (let i = 0; i < n; i++) {
+            const type = types[Math.floor(Math.random() * types.length)];
+            const m = LM.entities.spawnNear(type, ctx, { cave: ug, persist: true, event: 'raid', rMin: ug ? 5 : 12, rMax: ug ? 11 : 20 });
+            if (m) this.event.mobs.push(m);
+        }
+        LM.ui.toast(LM.t('event.raid.warn'), 'warn');
+    },
+
     _runEvent(dt, P, ug) {
         const ev = this.event, g = LM.game;
         ev.t -= dt;
@@ -378,8 +393,9 @@ LM.danger = {
         }
         // Attaque : terminée quand tous les assaillants sont vaincus (ou partis)
         const alive = ev.mobs.filter(m => !m.dead && LM.entities.monsters.includes(m)).length;
-        if (ev.key === 'attack' && ev.mobs.length && alive === 0) return this._endEvent(true);
-        if (ev.t <= 0) return this._endEvent(ev.key !== 'attack' || alive === 0);
+        const squad = ev.key === 'attack' || ev.key === 'raid';
+        if (squad && ev.mobs.length && alive === 0) return this._endEvent(true);
+        if (ev.t <= 0) return this._endEvent(!squad || alive === 0);
         LM.ui.renderEvent(ev, alive);
     },
     _endEvent(won) {
@@ -395,8 +411,9 @@ LM.danger = {
             const loot = g.rollChestLoot(3);
             LM.rewards.offer({ kind: 'invasion', title: LM.t('reward.invasion'), coins: loot.coins, items: loot.items, placement: 'special_chest' });
         } else {
-            const coins = { attack: 30, storm: 25, quake: 20, cavein: 20 }[ev.key] + tier * 15;
-            LM.rewards.offer({ kind: ev.key, title: LM.t('reward.event', { e: LM.t('event.' + ev.key) }), coins, items: {}, placement: 'survival_bonus' });
+            const coins = { raid: LM.RAID.coins, attack: 30, storm: 25, quake: 20, cavein: 20 }[ev.key] + tier * (ev.key === 'raid' ? 20 : 15);
+            const items = ev.key === 'raid' ? { bomb: 1 } : {};
+            LM.rewards.offer({ kind: ev.key, title: LM.t('reward.event', { e: LM.t('event.' + ev.key) }), coins, items, placement: 'survival_bonus' });
         }
     },
 
