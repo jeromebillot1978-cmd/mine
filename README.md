@@ -1,0 +1,164 @@
+# LorenMine – Mine Deeper (version CatJer Mine)
+
+Free 3D voxel mining game for the browser (PC, mobile, tablet), built for Playgama (Playgama Bridge SDK).
+Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to the Abyss, defeat the night bosses and find the legendary Lorenite. Creative mode keeps the original sandbox.
+
+Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
+Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
+
+## Playgama
+
+| Fonction | Implémentation |
+| --- | --- |
+| Démarrage | Bridge v2 chargé en premier, `bridge.initialize()` avant le jeu, progression de chargement, `game_ready` sur la première image jouable |
+| Pause et son | `PAUSE_STATE_CHANGED` et `AUDIO_STATE_CHANGED` respectés ; après une pub, le jeu reprend toujours et récupère le clavier |
+| Langue | `bridge.platform.language` (anglais par défaut, français) |
+| Sauvegarde | `bridge.storage` uniquement (cache préchargé, écritures groupées) |
+| Pubs récompensées | `revive` (se relever sur place), `survival_bonus`, `quest_reward`, `special_chest`, `bonus_chest`, `sell_double`, `mining_boost`, `daily_double`, `battle_win` — icône vidéo, toujours au choix |
+| Pubs plein écran | depuis la 2.7, uniquement aux pauses naturelles (`pause_point`) : réapparition au camp, retour au camp, menu pause, fermeture de la boutique ou du camp — 3 min minimum entre deux, rien pendant les 2 premières minutes ni pendant le tutoriel |
+| Classements | Bridge SaaS : `lorenmine_depth` (principal), `lorenmine_lorenite` |
+| Achats | onglet Premium visible seulement si la plateforme propose les achats |
+| Sons | Kenney (CC0), musiques de Tanner Helland (CC BY 4.0, crédits dans les paramètres) |
+
+## Nouveautés 2.2
+
+- **Camp de base** (touche C, bouton maison du HUD, menu pause) : Maison, Forge, Entrepôt, Tour de guet, Laboratoire, niveaux 1 à 10, coût en pièces + minerais.
+- **Mineraidex** : 8 minerais (Commun, Rare, Épique, Légendaire), silhouettes « ???? », récompenses à 25 / 50 / 75 / 100 % et titre « Maître Prospecteur ».
+- **Monde vivant** : herbes, fleurs, champignons, buissons, jeunes arbres, rochers, souches, eau animée ; biomes Volcan et Cristal (au-delà de 130 blocs) ; lieux rares (tour, ruine, grotte spéciale, portail ancien, statue, arbre géant, cristal géant, camp détruit, coffre abandonné) ; poussière, feuilles, papillons, lucioles, fumée, braises.
+- **Sauvegardes** : les anciennes sauvegardes se chargent sans perte ; le Mineraidex reprend les minerais déjà trouvés ; aucune structure n'est ajoutée sur une zone déjà modifiée par le joueur.
+
+## Nouveautés 2.6
+
+- **Tutoriel en 3 étapes** pour les nouveaux joueurs (fenêtre néon, suivi compact, coches animées, célébration) :
+  1. miner 20 blocs → +50 pièces ; 2. bâtir l'abri du camp + poser le coffre offert → +100 pièces et la pioche suivante ;
+  3. nourriture, arme, feu → coffre rare, +200 pièces et Tour de guet (détecteur de minerais rares).
+  Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
+- **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
+
+## Nouveautés 3.5 — armes, tueurs, champ de bataille, cachettes et bombes
+
+- **Nouvelles armes** : épée en or, épée en diamant, **masse de guerre** (le coup touche aussi les créatures autour de la cible) et **arbalète** (plus loin, plus fort que l'arc). Achetables au comptoir, fabricables à l'établi.
+- **Bombes et dynamite** : lancées en arc, elles rebondissent, puis explosent. Elles blessent les créatures, creusent les blocs autour (la dynamite ouvre la roche et les minerais tendres) et font aussi mal au joueur resté trop près — moitié moins pour sa propre bombe. Le stock se range avec les armes (touche R / bouton arme), s'achète par paquets et se fabrique au four.
+- **Tueurs** : *Tueur*, *Brute*, *Kamikaze* et *Tireur* traquent le joueur de bien plus loin que les autres créatures (jusqu'à 50 blocs). Le Kamikaze clignote puis explose au contact, le Tireur garde ses distances et tire des carreaux arrêtés par les murs et les sacs de sable. Ils rôdent la nuit en surface une fois l'aventure avancée.
+- **Champ de bataille** : un lieu unique par monde, à plus de 85 blocs du camp — terre brûlée, cratères, tranchées couvertes, barricades de sacs de sable, trois bunkers, caisses d'armes et monument central. Y entrer déclenche **3 vagues de tueurs**, la dernière menée par le **Chef de guerre** (boss). Victoire : butin de guerre (pièces, bombes, flèches) doublable par pub récompensée (`battle_win`). Rejouable toutes les 4 minutes.
+- **Cachettes** : sous un toit avec des murs autour (bunker, tranchée couverte, ou tout abri construit par le joueur), les tueurs perdent la trace du joueur et fouillent sa dernière position connue. Le témoin « Caché » apparaît dans le HUD ; après 3 secondes, l'**embuscade** est armée et le coup suivant fait le double de dégâts.
+- **Nouveau bloc** : sac de sable (barricades), fabricable et vendu au comptoir.
+- **Décor préservé** : l'arène est aplanie puis raccordée en pente au relief, les arbres qui la traversaient sont retirés, et rien ne pousse sur la terre brûlée — le décor du reste du monde est inchangé.
+
+## Nouveautés 3.4 — démarrage plus rapide et tutoriel simplifié
+
+D'après les stats du 8 au 9 décembre : 61,6 % de rebond, 41 joueurs ont fini l'étape 1 du tutoriel contre 2 pour l'étape 2, et 2,15 % de rétention au jour 1.
+
+- **Démarrage** : l'étape 1 n'ouvre plus de fenêtre. Un bandeau « Mine 20 blocs » s'affiche et le joueur mine tout de suite (sur mobile, sans aucun clic).
+- **Étape 2** : la fenêtre a un bouton « Construire l'abri (40 pièces) » qui bâtit la Maison du camp directement, sans passer par le Camp. Un bandeau explique ensuite comment poser le coffre.
+- **Moins de clics sur PC** : le bouton « Continuer » d'une fenêtre (ou la touche Entrée) reprend aussi la souris, sans second clic.
+- **Raison de revenir** : vers 3 minutes de jeu, un bandeau « Reviens demain ! » annonce le bonus du lendemain, le coffre gratuit et le tour de roue offert (événement `come_back_hint`).
+
+## Correctif 3.3.3 — le jeu repart tout seul après une pub
+
+- Sur PC, la souris est recapturée automatiquement à la fin d'une pub (plein écran ou récompensée) : plus besoin de cliquer pour reprendre.
+- Si un navigateur refuse la reprise automatique, n'importe quelle touche (sauf Échap) relance le jeu depuis l'écran « Clique pour jouer », dont le texte le précise.
+
+## Correctif 3.3.2 — sauvegarde transmise tout de suite, pubs plein écran sans délai maison
+- Au lancement (2,5 s), à chaque pause, onglet caché ou page quittée : sauvegarde transmise immédiatement à la plateforme (`bridge.storage.flush()`), avec une clé `lorenmine_session` qui garantit une écriture.
+- Pubs plein écran : plus de délai de 2 min 30 entre deux pubs ni d'attente de 2 min au début (règle 7 du SDK Playgama : la Bridge décide de la fréquence). Le jeu choisit seulement les moments, jamais pendant le tutoriel.
+
+## Correctif 3.3.1 — sauvegarde Playgama
+- L'outil de test Playgama signalait « The game did not save progress » : chaque modification repoussait l'écriture de 3 s, donc en jouant sans arrêt rien n'était envoyé. Désormais l'écriture part au plus tard 3 s après la première modification.
+- Première sauvegarde envoyée 2,5 s après le lancement, et sauvegarde à chaque pause.
+
+## Nouveautés 3.3 — maison et faim
+- Nouveaux blocs : fenêtre, porte (2 blocs de haut, clic droit pour ouvrir/fermer, s'oriente selon le regard ; fermée, les monstres ne passent pas), escalier (4 sens), lit (clic droit : point de réapparition ; la nuit, passe au matin et soigne, sauf monstre à moins de 10 blocs).
+- Établi : porte (6 planches), 4 escaliers (6 planches), 2 fenêtres (1 verre + 1 planche), lit (3 planches + 3 laines). Boutique : pain, porte, escaliers, fenêtres, lit. Monde plat : les 4 nouveaux blocs dans le kit.
+- Barre de faim (Survie) : -1 point toutes les 45 s (barre pleine ≈ 15 min). Sous 6 : plus de régénération. À 0 : -1 PV toutes les 10 s, jamais en dessous de 1 PV.
+- Nourriture (touche G / bouton repas) : baies (+2, 15 % de chance en cassant des feuilles), pomme (+4), pain (+6, boutique), viande cuite (+8), ragoût (+10, four : viande crue + pomme + 2 baies).
+
+## Nouveautés 3.2 — plus de pubs (au choix du joueur) et pauses
+- Roue de la chance (bouton roue en haut à droite) : 1 tour gratuit par jour, puis 3 tours avec pub (`wheel_spin`). Gains : pièces, charbon, fer, or, coffre rare, jackpot (selon la progression).
+- Coffre doré au camp toutes les 5 min de jeu, près du comptoir : s'ouvre avec une pub (`golden_chest`).
+- Torche protectrice la nuit quand des monstres approchent : pub = monstres tenus à distance 1 min (`night_ward`), puis 3 min d'attente.
+- Pubs plein écran : au plus une toutes les 2 min 30 (au lieu de 3 min), et aussi après une victoire contre un boss et à la fermeture de la fenêtre « Mission accomplie ».
+
+## Nouveautés 3.1 — suivi des étapes clés (télémétrie Playgama)
+Nouveau fichier `js/telemetry.js`, d'après le guide télémétrie Playgama. Événements aux noms stables, avec le parcours dans `track` :
+- `progression_started` / `progression_completed` (avec `step_s`, la durée de l'étape) / `progression_failed` (mort pendant l'étape) / `progression_abandoned` (page quittée pendant l'étape, avec `play_s`).
+- `track` : `tutorial` (tuto_1..3), `quest` (q_*), `mission` (pl1..cr3, avec `world`), `boss` (stone_golem, spider_queen, magma_king), `flat` (build).
+- `mode_started` (survival ou flat) et `milestone` `tutorial_completed`.
+- Les événements existants (tutorial_step, mission_done, etc.) sont gardés ; session, temps de jeu et pubs restent mesurés par le Bridge.
+
+## Correctif 3.0.1 — les créatures ne restent plus collées
+- Après 3 coups d'affilée, une créature recule 3 s (on peut fuir ou riposter), puis revient.
+- Le temps de poursuite n'est plus remis à zéro à chaque coup : au bout de 40 s, elle abandonne toujours et s'éloigne.
+- Les créatures ne s'empilent plus au même endroit. Elles ne bloquent jamais le joueur (on les traverse).
+
+## Nouveautés 3.0 — Monde plat (remplace le Créatif)
+- Terrain entièrement plat (comme le « Superflat » de Minecraft) : socle, 3 couches de terre, herbe. Pas d'arbres, de grottes ni de structures.
+- On vole et on ne subit pas de dégâts, mais les blocs sont limités : kit de départ (planches, pierre, terre, verre, torches…), et casser un bloc le rend.
+- Pubs récompensées (jamais imposées), dans le sac (E) :
+  - « Pub +64 » sur chaque bloc (emplacement `build_pack`) ;
+  - « Pub : kit complet » = +32 de chaque bloc de base (`build_kit`).
+- Toutes les 2 minutes, une caisse de construction : 16 de 3 blocs et un nouveau bloc débloqué ; la pub double tout (`creative_unlock`).
+- Nouvelle sauvegarde (`lorenmine_flat`) ; l'ancien monde Créatif reste intact dans le stockage (`lorenmine_creative`).
+
+## Nouveautés 2.9 — tutoriel des missions et aide par pub
+- Présentation des missions dans le cadre néon du tutoriel, une seule fois, quand l'écran est libre (après le tutoriel de départ, ou pour les anciens joueurs).
+- À chaque mission accomplie (après avoir réclamé la récompense) : fenêtre « Mission accomplie » qui explique la mission suivante (objectif, astuce, récompense), ou indique les mondes restants.
+- Aide par pub récompensée (jamais imposée) :
+  - objet caché introuvable après 2 min 30 de recherche : pub « relic_hint » → emplacement exact (losange violet sur la mini-carte, faisceau visible de loin, direction et distance) ;
+  - construction, minage ou combat pas terminés après 4 min : pub « mission_finish » → mission terminée et récompense.
+  - Les mêmes boutons sont dans l'onglet Missions du camp.
+
+## Nouveautés 2.8 — missions par monde et objets cachés
+- 7 mondes (Plaines, Forêt, Désert, Montagnes, Profondeurs, Volcan, Cristal), chacun avec 3 missions à la suite : construction, combat, minage, exploration, chasse au trésor. Chaque mission donne des pièces, parfois un coffre.
+- 4 objets cachés, enfouis sous un cairn de pierres avec une torche : Amulette de chance (+10 % de minerais rares en double), Sac du géant (+480 places), Cœur de golem (+10 PV max), Pioche céleste (la plus rapide).
+- La zone de recherche s'affiche en cercle « ? » sur la mini-carte ; à moins de 24 blocs, un faisceau violet indique le cairn.
+- Nouvel onglet « Missions » dans le camp. Tout est enregistré dans la sauvegarde ; les anciennes parties restent compatibles.
+
+## Nouveautés 2.5
+
+- **6 étoiles dorées** cachées autour du camp (de 25 à 100 blocs, visibles sur la mini-carte et grâce à leur faisceau).
+- **Chien fidèle** à la 6e étoile : il suit le joueur partout et mord les créatures proches. Blessé, il se soigne au calme ; à terre, il revient seul au bout de 5 minutes, ou tout de suite avec une pub récompensée (`dog_revive`).
+
+## Nouveautés 2.4
+
+- **Premières secondes** : message « Construis un camp pour survivre », coffre de bienvenue gratuit devant le joueur (faisceau doré), bouton du camp qui clignote, aide raccourcie (7 s).
+- **Loup sauvage** dès la première minute de chaque session (affaibli, prime de 15 pièces).
+- **Paliers de session** : coffre spécial à 6 min et gros coffre à 10 min (Réclamer ou pub ×2) — vise la durée de jeu demandée par Playgama.
+- **Production du camp pendant l'absence** (8 h max) et annonce du bonus de demain dans le menu pause.
+- Les coffres ont enfin une vraie texture de coffre.
+
+## Nouveautés 2.3
+
+- **Dangers de jour** (à partir de la quête 4) : loups sauvages, scorpions (poison), chauves-souris, golems corrompus, araignées géantes, rampants des profondeurs — selon le biome, la profondeur et la progression (`LM.SPAWN`).
+- **Galeries risquées** : chutes de pierres, sol fragile, puits cachés, poches de gaz toxique (roche verte), lave brûlante.
+- **Événements aléatoires**, même en plein jour : éboulement, tempête (foudre), attaque de monstres, tremblement de terre, invasion (coffre spécial à la clé).
+- **Mort** : animation, cause, statistiques et durée de survie ; « Continuer l'aventure ? » — se relever sur place (gratuit toutes les 10 min, sinon pub récompensée) ou réapparaître au camp en perdant 15 % des pièces (max 400). Le sac et la progression sont conservés.
+- **Récompense de survie** toutes les 2 minutes de vie (pièces, minerais, cristaux) : Réclamer (V) ou pub ×2 (X). Même carte pour les quêtes, les coffres spéciaux et les événements.
+
+## Structure
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Page du jeu, interface (aucun texte en dur : attributs `data-i18n`) |
+| `style.css` | Interface responsive (paysage et portrait, 800×450 → 1920×1080) |
+| `playgama-bridge-config.json` | Configuration du Bridge (emplacements de pubs, classements) |
+| `audio/` | Effets sonores et musiques en mp3 |
+| `lib/three.min.js` | Three.js r128, copié localement (licence MIT) |
+| `lang/en.js`, `lang/fr.js` | Tous les textes |
+| `js/platform.js` | Playgama Bridge : appareil, langue, pause/son, pubs, classements, achats, stockage |
+| `js/config.js` | Blocs, minerais, pioches, armes, monstres, boss, recettes, 18 quêtes |
+| `js/game.js` | Boucle de jeu, minage, combos, combat, boss, quêtes, flèche de guidage, jour/nuit |
+| `js/progress.js` | Défis du jour, succès, événements hebdomadaires |
+| `js/camp.js` | 2.2 — Camp de base (5 bâtiments × 10 niveaux, bâtiments 3D) et Mineraidex (collection, récompenses) |
+| `js/tutorial.js` | 2.6 — Tutoriel de démarrage en 3 étapes |
+| `js/dog.js` | 2.5 — Les 6 étoiles et le chien fidèle |
+| `js/onboard.js` | 2.4 — Accueil, coffre de bienvenue, loup d'introduction, paliers de session, production hors-ligne |
+| `js/bombs.js` | 3.5 — Bombes lancées : vol, mèche, explosion (dégâts et destruction des blocs) |
+| `js/battle.js` | 3.5 — Champ de bataille (vagues de tueurs, Chef de guerre, butin) et cachettes |
+| `js/danger.js` | 2.3 — Niveau de danger, dangers des galeries, événements, récompenses de survie, cartes de récompense |
+| `js/decor.js` | 2.2 — Monde vivant : décor instancié, eau animée, repères visibles de loin, particules d'ambiance |
+| `js/ui.js`, `js/world.js`, `js/entities.js`, `js/player.js`, `js/input.js`, `js/save.js`, `js/audio.js`, `js/textures.js`, `js/i18n.js` | Interface, monde, créatures, joueur, commandes, sauvegarde, son, textures, langues |
+
+## Archive pour Playgama
+
+Zipper `index.html`, `style.css`, `favicon.png`, `playgama-bridge-config.json` et les dossiers `js`, `lang`, `lib`, `audio` (index.html à la racine). Aucune étape de compilation.

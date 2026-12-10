@@ -1,0 +1,92 @@
+{
+    "saas": {
+        "publicToken": "cmx6ifzj1019nhi0gchfsggm3",
+        "leaderboards": {
+            "platforms": [
+                "playgama",
+                "qa_tool"
+            ]
+        }
+    },
+    "leaderboards": [
+        {
+            "id": "lorenmine_depth",
+            "isMain": true
+        },
+        {
+            "id": "lorenmine_lorenite"
+        }
+    ],
+    "advertisement": {
+        "rewarded": {
+            "placementFallback": "revive",
+            "placements": [
+                {
+                    "id": "revive"
+                },
+                {
+                    "id": "sell_double"
+                },
+                {
+                    "id": "mining_boost"
+                },
+                {
+                    "id": "daily_double"
+                },
+                {
+                    "id": "bonus_chest"
+                },
+                {
+                    "id": "survival_bonus"
+                },
+                {
+                    "id": "quest_reward"
+                },
+                {
+                    "id": "special_chest"
+                },
+                {
+                    "id": "creative_unlock"
+                },
+                {
+                    "id": "offline_bonus"
+                },
+                {
+                    "id": "dog_revive"
+                },
+                {
+                    "id": "relic_hint"
+                },
+                {
+                    "id": "mission_finish"
+                },
+                {
+                    "id": "build_pack"
+                },
+                {
+                    "id": "build_kit"
+                },
+                {
+                    "id": "wheel_spin"
+                },
+                {
+                    "id": "golden_chest"
+                },
+                {
+                    "id": "night_ward"
+                },
+                {
+                    "id": "battle_win"
+                }
+            ]
+        },
+        "interstitial": {
+            "placementFallback": "pause_point",
+            "placements": [
+                {
+                    "id": "pause_point"
+                }
+            ]
+        }
+    }
+}
