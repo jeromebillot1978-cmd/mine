@@ -101,6 +101,36 @@ LM.audio = {
         if (btn) btn.classList.toggle('off', this.muted);
     },
 
+    // 3.6 — Tambours de guerre : battement sourd pendant un assaut, un raid ou une bataille.
+    // Synthétisé (aucun fichier à charger) et coupé comme le reste du son.
+    warDrums(on) {
+        on = !!on;
+        if (on === !!this._drums) return;
+        this._drums = on;
+        if (this._drumT) { clearInterval(this._drumT); this._drumT = null; }
+        if (!on) return;
+        this._drumN = 0;
+        const beat = () => {
+            if (!this.ctx || !this._unlocked || this.silent) return;
+            const t = this.ctx.currentTime, n = this._drumN++;
+            const strong = n % 4 === 0;
+            const g = this.ctx.createGain();
+            g.connect(this.master);
+            const o = this.ctx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(strong ? 116 : 84, t);
+            o.frequency.exponentialRampToValueAtTime(strong ? 40 : 36, t + 0.2);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(strong ? 0.42 : 0.22, t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + (strong ? 0.5 : 0.32));
+            o.connect(g);
+            o.start(t);
+            o.stop(t + 0.55);
+        };
+        beat();
+        this._drumT = setInterval(beat, 560);
+    },
+
     // Effets nommés (mêmes noms que dans le reste du jeu)
     play(name) {
         if (!this.ctx || !this._unlocked || this.silent) return;

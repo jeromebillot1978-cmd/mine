@@ -2023,6 +2023,7 @@ LM.game = {
             && ((LM.danger.event && (LM.danger.event.key === 'raid' || LM.danger.event.key === 'camp_raid'))
                 || (LM.battle && LM.battle.fighting()));
         this._warF = Math.max(0, Math.min(1, (this._warF || 0) + (war ? dt : -dt) / 2));
+        LM.audio.warDrums(war && !this.paused);      // tambours de guerre tant que l'affrontement dure
         if (this._warF > 0.001) {
             const blood = this._warC || (this._warC = new THREE.Color());
             blood.setHSL(0.015, 0.68, 0.1 + day * 0.14);

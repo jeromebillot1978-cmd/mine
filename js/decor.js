@@ -21,6 +21,34 @@ LM.decor = (function () {
     const T = { tallGrass: 0, grass: 1, red: 2, yellow: 3, blue: 4, white: 5, mushRed: 6, mushBrown: 7, fern: 8, deadBush: 9 };
 
     // Géométrie simple faite de boîtes colorées (chariot cassé, panneau)
+    // 3.6 — Boîtes inclinées : même principe que boxesGeometry, mais chaque pièce peut tourner
+    // (piquets brisés, boucliers tombés : rien d'aligné sur la grille).
+    function tiltedBoxes(parts) {
+        const pos = [], nor = [], col = [], o = new THREE.Object3D();
+        for (const p of parts) {
+            o.position.set(p.x, p.y, p.z);
+            o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0);
+            o.scale.set(p.w, p.h, p.d);
+            o.updateMatrix();
+            const g = new THREE.BoxGeometry(1, 1, 1).applyMatrix4(o.matrix);
+            const gp = g.attributes.position.array, gn = g.attributes.normal.array;
+            const idx = g.index.array, c = new THREE.Color(p.c);
+            for (let i = 0; i < idx.length; i++) {
+                const v = idx[i] * 3;
+                pos.push(gp[v], gp[v + 1], gp[v + 2]);
+                nor.push(gn[v], gn[v + 1], gn[v + 2]);
+                const k = gn[v + 1] > 0.5 ? 1 : gn[v + 1] < -0.5 ? 0.55 : 0.8;
+                col.push(c.r * k, c.g * k, c.b * k);
+            }
+            g.dispose();
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return g;
+    }
+
     function boxesGeometry(parts) {
         const pos = [], nor = [], col = [];
         const F = [[[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
@@ -143,6 +171,18 @@ LM.decor = (function () {
                 { x: -0.7, y: 0, z: -0.2, w: 0.25, h: 0.06, d: 0.25, c: '#3a3a3e' },   // roue tombée
                 { x: 0.9, y: 0, z: 0.6, w: 1.4, h: 0.05, d: 0.08, c: '#4b4b50' },      // bout de rail
             ]), lam({ vertexColors: true }), 60);
+            // 3.6 — Épaves de guerre semées dans le paysage : palissade brisée, bouclier tombé,
+            // roue cassée et planches noircies. Rien n'est aligné : tout penche.
+            M.wrecks = inst(tiltedBoxes([
+                { x: -0.35, y: 0.45, z: 0.1, w: 0.14, h: 1.1, d: 0.14, rz: 0.42, c: '#5a4228' },
+                { x: 0.3, y: 0.38, z: -0.25, w: 0.13, h: 0.95, d: 0.13, rz: -0.3, rx: 0.22, c: '#4e3a24' },
+                { x: 0.05, y: 0.52, z: 0.35, w: 0.12, h: 0.6, d: 0.12, rz: 0.9, c: '#53402a' },
+                { x: 0.62, y: 0.1, z: 0.4, w: 0.62, h: 0.09, d: 0.62, rx: 0.18, rz: 0.5, c: '#6e2626' },   // bouclier tombé
+                { x: 0.62, y: 0.16, z: 0.4, w: 0.2, h: 0.07, d: 0.2, rx: 0.18, rz: 0.5, c: '#9aa0ab' },
+                { x: -0.7, y: 0.22, z: -0.4, w: 0.08, h: 0.52, d: 0.52, rx: 0.35, c: '#3f3f45' },          // roue cassée
+                { x: -0.1, y: 0.05, z: -0.6, w: 0.9, h: 0.08, d: 0.22, ry: 0.6, c: '#2f2a26' },            // planches noircies
+                { x: 0.25, y: 0.05, z: -0.75, w: 0.7, h: 0.07, d: 0.18, ry: -0.3, c: '#38322c' },
+            ]), lam({ vertexColors: true }), 120);
             // 3.5 — Bannières de guerre : mât, toile sombre déchirée et pique plantée au pied
             M.banners = inst(boxesGeometry([
                 { x: 0, y: 0, z: 0, w: 0.1, h: 2.4, d: 0.1, c: '#4a3524' },             // mât
@@ -245,8 +285,8 @@ LM.decor = (function () {
 
         // ---------------- Calcul du décor d'une zone (une fois, à partir des vrais blocs) ----------------
         _gen(ch) {
-            const W = LM.world, h2 = W.hash2, S = C.SEED;
-            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], water: [] };
+            const W = LM.world, h2 = W.hash2, h3 = W.hash3, S = C.SEED;
+            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], wrecks: [], water: [] };
             const lava = [], vents = [], crys = [];
             const data = ch.data, bx = ch.cx * CS, bz = ch.cz * CS;
             const survival = W.mode === 'survival';
@@ -267,6 +307,7 @@ LM.decor = (function () {
                 const zone = W.getZone(x, z);
                 if (id === ID.lava) { if (r < 0.05) lava.push(x + 0.5, top, z + 0.5); continue; }
                 if (id === ID.basalt) {
+                    if (!nearCamp && h3(x, 11, z, S + 9110) > 0.996) { out.wrecks.push(ox, top, oz, rot, 1); continue; }   // 3.6 : épave sur la terre brûlée
                     if (r < 0.05) out.rocks.push(ox, top - 0.1, oz, rot, 0.5 + r2 * 0.9, 0.16, 0.14, 0.15);
                     else if (r < 0.065) out.plants.push(ox, top, oz, rot, 0.8 + r2 * 0.5, T.deadBush);
                     else if (r < 0.071) vents.push(x + 0.5, top, z + 0.5);
@@ -291,6 +332,8 @@ LM.decor = (function () {
                     continue;
                 }
                 if (id === ID.snow) { if (r < 0.015 && !nearCamp) out.rocks.push(ox, top - 0.1, oz, rot, 0.4 + r2 * 0.8, 0.82, 0.86, 0.92); continue; }
+                // 3.6 : épave de guerre (rare, jamais près du comptoir)
+                if (!nearCamp && h3(x, 11, z, S + 9110) > 0.9988) { out.wrecks.push(ox, top, oz, rot, 1); continue; }
                 if (id !== ID.grass) continue;
                 // Herbe : densité selon le biome
                 const forest = biome === 'forest', plains = biome === 'plains';
@@ -403,7 +446,7 @@ LM.decor = (function () {
         // ---------------- Envoi au GPU du décor proche ----------------
         _rebuild(px, pz) {
             const M = this.meshes, R = this.R, R2 = R * R, Rp2 = (R * 0.7) * (R * 0.7);
-            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0 };
+            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0 };
             let wq = 0;
             const wpos = M.water.geometry.attributes.position.array;
             const tile = M.plants.geometry.attributes.aTile.array;
@@ -451,6 +494,7 @@ LM.decor = (function () {
                 solid(D.carts, M.carts, 'carts', 5, (a, k) => put(M.carts, 'carts', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 solid(D.signs, M.signs, 'signs', 5, (a, k) => put(M.signs, 'signs', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 solid(D.banners, M.banners, 'banners', 5, (a, k) => put(M.banners, 'banners', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
+                solid(D.wrecks, M.wrecks, 'wrecks', 5, (a, k) => put(M.wrecks, 'wrecks', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 A = D.water;
                 for (let k = 0; k < A.length && wq < this._maxWater; k += 3) {
                     const ex = A[k] + 0.5 - px, ez = A[k + 2] + 0.5 - pz;

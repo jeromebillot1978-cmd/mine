@@ -35,6 +35,12 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.7 — tambours et épaves
+
+- **Tambours de guerre** : un battement sourd monte dès qu'un assaut, un raid ou une bataille commence, et s'arrête avec lui. Synthétisé dans le navigateur (aucun fichier à charger), coupé comme le reste du son.
+- **Épaves de guerre** : palissades brisées, bouclier tombé, roue cassée et planches noircies, semées dans tout le paysage (plus denses sur la terre brûlée). Rien n'est aligné sur la grille : chaque pièce penche.
+- **Correctif du bruit** : `hash2` ne renvoie jamais plus de 0,5 (vieux défaut du générateur). Les seuils du champ de bataille s'appuyaient sur une plage de 0 à 1 — le sol était tout en basalte, les parapets sans trou et les tranchées couvertes aux deux tiers. Seuils corrigés ; le reste du décor n'est pas touché.
+
 ## Nouveautés 3.6 — ambiance de guerre
 
 Le monde ne ressemble plus à un paisible jeu de minage : c'est un monde en guerre (sans aucune représentation de sang, la classification du jeu ne change pas).

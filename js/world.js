@@ -680,17 +680,17 @@
                         if (inA || inB) dig = Math.max(dig, 2);
                         for (let y = base - dig + 1; y <= base; y++) B(x, y, z, 0);
                         const r = hash2(x, z, S + 7301);
-                        B(x, base - dig, z, dig ? ID.basalt : r < 0.52 ? ID.basalt : r < 0.78 ? ID.rock : ID.dirt);
+                        B(x, base - dig, z, dig ? ID.basalt : r < 0.30 ? ID.basalt : r < 0.40 ? ID.rock : ID.dirt);
                         for (let y = base - dig - 1; y >= Math.min(h, base - dig) - 1; y--) B(x, y, z, ID.dirt, true);
                         // Tranchée couverte de planches : une vraie cachette (on y entre par les parties ouvertes)
-                        if ((inA || inB) && hash2(x * 3, z * 3, S + 7302) < 0.34) B(x, base, z, ID.planks);
+                        if ((inA || inB) && hash2(x * 3, z * 3, S + 7302) < 0.17) B(x, base, z, ID.planks);
                         // Parapet de sacs de sable le long des tranchées
                         const edgeA = (x === trenchA - 1 || x === trenchA + 2) && Math.abs(dz) <= R - 4;
                         const edgeB = (z === trenchB - 1 || z === trenchB + 2) && Math.abs(dx) <= R - 4;
-                        if ((edgeA || edgeB) && !dig && hash2(x, z * 7, S + 7303) < 0.7) B(x, base + 1, z, ID.sandbag);
+                        if ((edgeA || edgeB) && !dig && hash2(x, z * 7, S + 7303) < 0.35) B(x, base + 1, z, ID.sandbag);
                         // Débris : piquets de bois et pierres éparses
-                        else if (!dig && d > 5 && r > 0.985) { B(x, base + 1, z, ID.oak_wood); if (r > 0.993) B(x, base + 2, z, ID.oak_wood); }
-                        else if (!dig && d > 4 && r > 0.975) B(x, base + 1, z, ID.rock);
+                        else if (!dig && d > 5 && r > 0.4925) { B(x, base + 1, z, ID.oak_wood); if (r > 0.4965) B(x, base + 2, z, ID.oak_wood); }
+                        else if (!dig && d > 4 && r > 0.4875) B(x, base + 1, z, ID.rock);
                     }
                     // Barricades : trois arcs de sacs de sable percés de passages
                     for (let k = 0; k < 3; k++) {
@@ -698,7 +698,7 @@
                         for (let t = -5; t <= 5; t++) {
                             const a = a0 + t * 0.085;
                             const x = Math.round(p.x + Math.cos(a) * 10.5), z = Math.round(p.z + Math.sin(a) * 10.5);
-                            if (hash2(x + t, z - t, S + 7321) < 0.18) continue;      // passage dans la barricade
+                            if (hash2(x + t, z - t, S + 7321) < 0.09) continue;      // passage dans la barricade
                             B(x, y0 + 1, z, ID.sandbag);
                             if (Math.abs(t) < 4) B(x, y0 + 2, z, ID.sandbag);
                         }
