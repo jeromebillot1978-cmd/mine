@@ -753,6 +753,21 @@
             put(-3, P + 1, -4, ID.oak_wood); put(-3, P + 2, -4, ID.torch);
             put(3, P + 1, -4, ID.oak_wood); put(3, P + 2, -4, ID.torch);
             put(-3, P + 1, 3, ID.torch); put(3, P + 1, 3, ID.torch);
+            // 3.5 — Camp fortifié : parapet de sacs de sable sur le pourtour, deux postes de guet.
+            // Des passages restent ouverts (les tueurs entrent quand même pendant un assaut).
+            for (let x = -3; x <= 3; x++) {
+                if (x !== 0 && x !== 1) { put(x, P + 1, -4, ID.sandbag); if (x === -3 || x === 3) put(x, P + 2, -4, ID.sandbag); }
+                if (Math.abs(x) === 3) put(x, P + 1, 3, ID.sandbag);
+            }
+            for (let z = -3; z <= 2; z++) {
+                if (z === -1 || z === 0) continue;                  // entrées latérales
+                put(-3, P + 1, z, ID.sandbag); put(3, P + 1, z, ID.sandbag);
+            }
+            for (const sx of [-1, 1]) {                             // postes de guet aux angles avant
+                put(sx * 2, P + 1, 3, ID.oak_wood);
+                put(sx * 2, P + 2, 3, ID.oak_wood);
+                put(sx * 2, P + 3, 3, ID.torch);
+            }
         },
 
         // ---------------- Accès aux blocs ----------------

@@ -2016,7 +2016,21 @@ LM.game = {
         const sky = this._skyColor || (this._skyColor = new THREE.Color());
         if (sunH > 0.05) sky.setHSL(0.58, 0.62 * wf, (0.36 + day * 0.32) * (0.7 + wf * 0.3));
         else if (sunH > -0.18) sky.setHSL(0.05, 0.5, 0.3);
-        else sky.setHSL(0.64, 0.45, 0.08);
+        else sky.setHSL(0.03, 0.5, 0.075);      // 3.5 : nuits de braise plutôt que bleu nuit
+        // 3.5 — Ciel de guerre : pendant un assaut, un raid ou une bataille, le ciel et la brume
+        // virent au rouge sombre et la lumière baisse. Le changement se fait en douceur (2 s).
+        const war = this.mode === 'survival' && !this.dead
+            && ((LM.danger.event && (LM.danger.event.key === 'raid' || LM.danger.event.key === 'camp_raid'))
+                || (LM.battle && LM.battle.fighting()));
+        this._warF = Math.max(0, Math.min(1, (this._warF || 0) + (war ? dt : -dt) / 2));
+        if (this._warF > 0.001) {
+            const blood = this._warC || (this._warC = new THREE.Color());
+            blood.setHSL(0.015, 0.68, 0.1 + day * 0.14);
+            sky.lerp(blood, this._warF * (0.85 - day * 0.18));     // moins écrasant en plein jour
+            this.sun.color.lerp(blood.clone().setHSL(0.04, 0.6, 0.55), this._warF * 0.7);
+            this.ambient.intensity *= 1 - this._warF * 0.2;
+            this.hemi.intensity *= 1 - this._warF * 0.3;
+        }
         // Éclair pendant l'orage
         if (this.weather === 'storm' && !this.paused) {
             this._flashT = (this._flashT || 8) - dt;

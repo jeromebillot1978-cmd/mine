@@ -35,6 +35,15 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.6 — ambiance de guerre
+
+Le monde ne ressemble plus à un paisible jeu de minage : c'est un monde en guerre (sans aucune représentation de sang, la classification du jeu ne change pas).
+
+- **Camp fortifié** : parapet de sacs de sable tout autour du comptoir, deux postes de guet en bois avec torches, passages laissés ouverts (les tueurs entrent quand même pendant un assaut).
+- **Ciel de guerre** : pendant un assaut, un raid ou une bataille, le ciel et la brume virent au rouge sombre et la lumière baisse, en fondu sur deux secondes. Les nuits ordinaires passent du bleu nuit à une teinte de braise.
+- **Colonnes de fumée** : le champ de bataille et les camps détruits fument en permanence, visibles de très loin — le repère qui dit où se battre.
+- **Bannières de guerre** : mât, toile rouge déchirée, pique plantée et casque abandonné, posés autour du camp et à l'approche de chaque lieu remarquable (cinq autour du champ de bataille).
+
 ## Nouveautés 3.5 — armes, tueurs, champ de bataille, cachettes et bombes
 
 - **Nouvelles armes** : épée en or, épée en diamant, **masse de guerre** (le coup touche aussi les créatures autour de la cible) et **arbalète** (plus loin, plus fort que l'arc). Achetables au comptoir, fabricables à l'établi.

@@ -143,6 +143,16 @@ LM.decor = (function () {
                 { x: -0.7, y: 0, z: -0.2, w: 0.25, h: 0.06, d: 0.25, c: '#3a3a3e' },   // roue tombée
                 { x: 0.9, y: 0, z: 0.6, w: 1.4, h: 0.05, d: 0.08, c: '#4b4b50' },      // bout de rail
             ]), lam({ vertexColors: true }), 60);
+            // 3.5 — Bannières de guerre : mât, toile sombre déchirée et pique plantée au pied
+            M.banners = inst(boxesGeometry([
+                { x: 0, y: 0, z: 0, w: 0.1, h: 2.4, d: 0.1, c: '#4a3524' },             // mât
+                { x: 0.42, y: 1.55, z: 0, w: 0.75, h: 0.85, d: 0.05, c: '#7a1f1f' },    // toile
+                { x: 0.42, y: 1.02, z: 0, w: 0.62, h: 0.22, d: 0.05, c: '#5e1818' },    // bas déchiré
+                { x: 0.2, y: 1.95, z: 0, w: 0.42, h: 0.1, d: 0.06, c: '#2f2a26' },      // traverse
+                { x: -0.5, y: 0.35, z: 0.2, w: 0.06, h: 1.5, d: 0.06, c: '#6b6b74' },   // pique plantée
+                { x: -0.5, y: 1.15, z: 0.2, w: 0.14, h: 0.34, d: 0.07, c: '#9aa0ab' },  // fer de pique
+                { x: 0.3, y: 0.06, z: -0.4, w: 0.5, h: 0.12, d: 0.34, c: '#3a3a3e' },   // casque abandonné
+            ]), lam({ vertexColors: true }), 90);
             M.signs = inst(boxesGeometry([
                 { x: 0, y: 0, z: 0, w: 0.12, h: 1.3, d: 0.12, c: '#6b4a2b' },
                 { x: 0.25, y: 0.9, z: 0, w: 0.8, h: 0.32, d: 0.07, c: '#b8894f' },
@@ -236,7 +246,7 @@ LM.decor = (function () {
         // ---------------- Calcul du décor d'une zone (une fois, à partir des vrais blocs) ----------------
         _gen(ch) {
             const W = LM.world, h2 = W.hash2, S = C.SEED;
-            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], water: [] };
+            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], water: [] };
             const lava = [], vents = [], crys = [];
             const data = ch.data, bx = ch.cx * CS, bz = ch.cz * CS;
             const survival = W.mode === 'survival';
@@ -320,7 +330,7 @@ LM.decor = (function () {
                 if (!inChunk(p.x, p.z)) continue;
                 const y = groundY(p.x, p.z);
                 if (y === null) continue;
-                (p.kind === 'cart' ? out.carts : out.signs).push(p.x, y, p.z, p.rot, 1);
+                (p.kind === 'cart' ? out.carts : p.kind === 'banner' ? out.banners : out.signs).push(p.x, y, p.z, p.rot, 1);
             }
             ch.decor = out;
             ch.emit = { lava, vents, crys };
@@ -335,6 +345,21 @@ LM.decor = (function () {
                 if (p.type === 'ruin' || p.type === 'cave' || p.type === 'camp_ruin' || p.type === 'tower') {
                     const a = W.hash2(p.x, p.z, 51) * 6.283;
                     this._poiProps.push({ kind: 'cart', x: p.x + Math.cos(a) * 7 + 0.5, z: p.z + Math.sin(a) * 7 + 0.5, rot: a });
+                }
+            }
+            // 3.5 — Bannières de guerre : autour du camp et à l'approche de chaque lieu
+            for (let k = 0; k < 6; k++) {
+                const a = k * 1.047 + 0.3;
+                this._poiProps.push({ kind: 'banner', x: Math.cos(a) * 11 + 0.5, z: Math.sin(a) * 11 + 0.5, rot: -a });
+            }
+            for (const p of pois) {
+                if (p.type === 'chest') continue;
+                const a = W.hash2(p.x, p.z, 73) * 6.283;
+                const n = p.type === 'battlefield' ? 5 : 2;
+                for (let k = 0; k < n; k++) {
+                    const b = a + k * (6.283 / n);
+                    const r = p.type === 'battlefield' ? 20 : 9;
+                    this._poiProps.push({ kind: 'banner', x: p.x + Math.cos(b) * r + 0.5, z: p.z + Math.sin(b) * r + 0.5, rot: -b });
                 }
             }
             // Panneaux autour du camp, chacun pointé vers un des lieux remarquables les plus proches
@@ -378,7 +403,7 @@ LM.decor = (function () {
         // ---------------- Envoi au GPU du décor proche ----------------
         _rebuild(px, pz) {
             const M = this.meshes, R = this.R, R2 = R * R, Rp2 = (R * 0.7) * (R * 0.7);
-            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0 };
+            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0 };
             let wq = 0;
             const wpos = M.water.geometry.attributes.position.array;
             const tile = M.plants.geometry.attributes.aTile.array;
@@ -425,6 +450,7 @@ LM.decor = (function () {
                 solid(D.crystals, M.crystals, 'crystals', 8, (a, k) => color(M.crystals, put(M.crystals, 'crystals', a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 4], a[k + 4]), a[k + 5], a[k + 6], a[k + 7]));
                 solid(D.carts, M.carts, 'carts', 5, (a, k) => put(M.carts, 'carts', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 solid(D.signs, M.signs, 'signs', 5, (a, k) => put(M.signs, 'signs', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
+                solid(D.banners, M.banners, 'banners', 5, (a, k) => put(M.banners, 'banners', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 A = D.water;
                 for (let k = 0; k < A.length && wq < this._maxWater; k += 3) {
                     const ex = A[k] + 0.5 - px, ez = A[k + 2] + 0.5 - pz;
@@ -471,6 +497,7 @@ LM.decor = (function () {
             for (const p of W.allPois()) {
                 const g = new THREE.Group();
                 let near = null;      // partie toujours visible (cristal géant), sinon silhouette lointaine seulement
+                let smoke = null;     // 3.5 : fumée de guerre, visible de près comme de loin
                 const base = new THREE.Color();
                 switch (p.type) {
                     case 'tower': { const m = new THREE.Mesh(new THREE.BoxGeometry(5, 19, 5), basic(0x6f7066)); m.position.y = 9.5; g.add(m); base.set(0x6f7066); break; }
@@ -498,6 +525,22 @@ LM.decor = (function () {
                         g.add(near); base.set(0x9ff3ff);
                         break;
                     }
+                    // 3.5 — Champ de bataille et camps détruits : colonne de fumée visible de très loin
+                    case 'battlefield': case 'camp_ruin': {
+                        const big = p.type === 'battlefield';
+                        smoke = new THREE.Group();
+                        for (let i = 0; i < (big ? 3 : 2); i++) {
+                            const h = (big ? 30 : 16) + i * (big ? 12 : 7);
+                            const r0 = (big ? 1.5 : 0.8) + i * (big ? 1 : 0.5);
+                            const col = new THREE.Mesh(new THREE.CylinderGeometry(r0 * 1.6, r0, h, 6, 1, true),
+                                basic(0x2a2622, { transparent: true, opacity: (big ? 0.2 : 0.16) - i * 0.045, depthWrite: false, side: THREE.DoubleSide }));
+                            col.position.set(i * 1.3, (big ? 7 : 4) + h / 2, -i * 0.9);
+                            smoke.add(col);
+                        }
+                        g.add(smoke);
+                        if (big) { const m = new THREE.Mesh(new THREE.BoxGeometry(26, 2, 26), basic(0x332e2b)); m.position.y = 1; g.add(m); base.set(0x332e2b); }
+                        break;
+                    }
                     default: break;
                 }
                 // Faisceau lumineux au-dessus des grottes spéciales et des portails (visible de très loin, surtout la nuit)
@@ -513,7 +556,7 @@ LM.decor = (function () {
                 if (p.type === 'giant_tree') g.position.x += 0.5, g.position.z += 0.5;
                 g.visible = false;
                 this.scene.add(g);
-                this._landmarks.push({ p, g, near, beam, base, mats: g.children.filter(m => m !== beam && m !== near).map(m => m.material) });
+                this._landmarks.push({ p, g, near, beam, smoke, base, mats: g.children.filter(m => m !== beam && m !== near && m !== smoke).map(m => m.material) });
             }
         },
         _updateLandmarks(px, pz, fog, night) {
@@ -527,6 +570,10 @@ LM.decor = (function () {
                 for (const m of L.mats) { m.visible = far; m.color.copy(L.base).lerp(fog, haze + 0.15); }
                 if (L.near) { for (const m of L.near.children) m.material.color.setRGB(0.62, 0.95, 1).lerp(fog, haze * 0.7); }
                 if (L.beam) { L.beam.material.opacity = (night ? 0.32 : 0.12) * (d < 12 ? d / 12 : 1); L.beam.rotation.y += 0.004; }
+                if (L.smoke) {       // la fumée tourne lentement et se fond dans la brume au loin
+                    L.smoke.rotation.y += 0.0012;
+                    for (const m of L.smoke.children) m.material.color.setHex(0x2a2622).lerp(fog, haze * 0.6);
+                }
             }
         },
         // Lieu remarquable le plus proche (pour le Mineraidex / guide éventuel)
