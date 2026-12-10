@@ -484,6 +484,7 @@ LM_LANG.fr = {
     'battle.waveTitle': 'Vague {n} / {total}',
     'battle.left': 'Encore {n} tueurs',
     'battle.bossLeft': 'Abats le Chef de guerre !',
+    'battle.allies': 'Renforts : {n} soldats arrivent !',
     'battle.won': 'Champ de bataille remporté !',
     'battle.reward': 'Butin de guerre',
     'battle.leftArena': 'Tu as quitté le champ de bataille.',

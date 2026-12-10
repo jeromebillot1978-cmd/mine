@@ -35,6 +35,16 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.8 — un vrai champ de bataille
+
+Deux armées s'affrontent autour du joueur, au lieu de vagues qui arrivent sur lui.
+
+- **L'armée au loin** : 320 fantassins et 42 cavaliers se chargent en deux lignes concentriques autour de l'arène — les alliés en bleu tiennent le cercle intérieur, l'ennemi en rouge presse depuis l'extérieur. Tout est dessiné en deux appels (InstancedMesh), la hauteur du sol de chaque combattant est calculée une seule fois, et l'armée n'apparaît qu'à moins de 95 blocs.
+- **Soldats alliés** : à chaque vague, 3 à 5 soldats (plumet bleu, bouclier, épée) arrivent du côté du joueur et se battent vraiment — ils choisissent la créature la plus proche, frappent, encaissent et meurent. Les tueurs les prennent pour cible quand ils sont plus près que le joueur.
+- **Artillerie** : toutes les 7 à 12 secondes, un obus siffle, un cercle rouge marque le point de chute pendant 1,6 s, puis tout saute — il blesse les deux camps et creuse le terrain.
+- **Terrain de bataille** : sol de terre labourée et de flaques (le basalte ne reste qu'au fond des cratères), deux rangées de pieux plantés en arc, douze bannières autour de l'arène.
+- **Vagues plus fournies** : 6, 9 puis 12 tueurs à abattre, jusqu'à 10 vivants en même temps.
+
 ## Nouveautés 3.7 — tambours et épaves
 
 - **Tambours de guerre** : un battement sourd monte dès qu'un assaut, un raid ou une bataille commence, et s'arrête avec lui. Synthétisé dans le navigateur (aucun fichier à charger), coupé comme le reste du son.

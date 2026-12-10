@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.7';
+LM.VERSION = '3.8';
 
 LM.CFG = {
     CHUNK: 16,
@@ -422,21 +422,28 @@ LM.RAID = {
     coins: 40,                 // + 20 par niveau de danger
 };
 
+// 3.8 — SOLDATS ALLIÉS : ils se battent à côté du joueur sur le champ de bataille.
+LM.ALLY = { hp: 42, damage: 7, speed: 2.7, size: 0.95, color: 0x3c4a63, helmet: 0x8c93a0, cooldown: 0.9, range: 2.3, guard: 7 };
+
 LM.BATTLE = {
     RADIUS: 17,              // rayon du terrain construit
     ARENA: 26,               // rayon dans lequel la bataille se déclenche et se joue
     LEAVE: 46,               // au-delà : la bataille s'arrête (les tueurs disparaissent)
-    MAX_ALIVE: 7,            // tueurs vivants en même temps
-    SPAWN_EVERY: 2.2,        // s entre deux arrivées de tueurs
+    MAX_ALIVE: 10,           // tueurs vivants en même temps
+    SPAWN_EVERY: 1.6,        // s entre deux arrivées de tueurs
+    ALLIES: [3, 4, 5],       // soldats alliés envoyés à chaque vague
+    SHELL_EVERY: [7, 12],    // s entre deux obus d'artillerie
+    SHELL: { damage: 26, radius: 4.6, dig: 2.4, maxHard: 2.2 },
+    SHELL_WARN: 1.6,         // s entre le sifflement et l'impact
     COOLDOWN: 240,           // s avant de pouvoir relancer la bataille
     START_DELAY: 2.5,        // s entre l'entrée dans l'arène et la première vague
     HIDE_LOSE: 1.6,          // s cachés avant que les tueurs perdent la trace
     HIDE_SEARCH: 9,          // s de fouille à la dernière position connue
     AMBUSH_AFTER: 3,         // s cachés pour armer l'embuscade (prochain coup doublé)
     WAVES: [
-        { kills: 4,  types: ['killer', 'killer', 'bomber'] },
-        { kills: 6,  types: ['killer', 'sniper', 'bomber', 'brute'] },
-        { kills: 8,  types: ['killer', 'brute', 'sniper', 'bomber'], boss: 'warlord' },
+        { kills: 6,  types: ['killer', 'killer', 'bomber'] },
+        { kills: 9,  types: ['killer', 'sniper', 'bomber', 'brute'] },
+        { kills: 12, types: ['killer', 'brute', 'sniper', 'bomber'], boss: 'warlord' },
     ],
     REWARD: { coins: 220, items: { bomb: 3, arrow: 12 } },
 };

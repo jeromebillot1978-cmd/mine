@@ -679,8 +679,10 @@
                         const inB = (z === trenchB || z === trenchB + 1) && Math.abs(dx) <= R - 4;
                         if (inA || inB) dig = Math.max(dig, 2);
                         for (let y = base - dig + 1; y <= base; y++) B(x, y, z, 0);
+                        // Sol de bataille : terre labourée, flaques, et basalte seulement dans les cratères
                         const r = hash2(x, z, S + 7301);
-                        B(x, base - dig, z, dig ? ID.basalt : r < 0.30 ? ID.basalt : r < 0.40 ? ID.rock : ID.dirt);
+                        const mud = r < 0.3 ? ID.dirt : r < 0.4 ? ID.rock : r < 0.46 ? ID.basalt : ID.dirt;
+                        B(x, base - dig, z, dig > 1 ? ID.basalt : mud);
                         for (let y = base - dig - 1; y >= Math.min(h, base - dig) - 1; y--) B(x, y, z, ID.dirt, true);
                         // Tranchée couverte de planches : une vraie cachette (on y entre par les parties ouvertes)
                         if ((inA || inB) && hash2(x * 3, z * 3, S + 7302) < 0.17) B(x, base, z, ID.planks);
@@ -691,6 +693,17 @@
                         // Débris : piquets de bois et pierres éparses
                         else if (!dig && d > 5 && r > 0.4925) { B(x, base + 1, z, ID.oak_wood); if (r > 0.4965) B(x, base + 2, z, ID.oak_wood); }
                         else if (!dig && d > 4 && r > 0.4875) B(x, base + 1, z, ID.rock);
+                    }
+                    // Pieux plantés : deux rangées en arc, pointées vers l'extérieur
+                    for (let k = 0; k < 2; k++) {
+                        const rr = 14.5 + k * 1.6;
+                        for (let t = 0; t < 46; t++) {
+                            const a = t * 0.1366 + k * 0.07;
+                            const x = Math.round(p.x + Math.cos(a) * rr), z = Math.round(p.z + Math.sin(a) * rr);
+                            if (hash2(x * 5, z * 5, S + 7330) < 0.17) continue;
+                            B(x, y0 + 1, z, ID.oak_wood);
+                            if (hash2(x, z * 3, S + 7331) < 0.22) B(x, y0 + 2, z, ID.oak_wood);
+                        }
                     }
                     // Barricades : trois arcs de sacs de sable percés de passages
                     for (let k = 0; k < 3; k++) {

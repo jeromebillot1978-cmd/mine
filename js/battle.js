@@ -125,6 +125,7 @@ LM.battle = {
             else this._startWave(this.wave + 1);
             return;
         }
+        this._artillery(dt);
         this.spawnT -= dt;
         const missing = wave.kills - this.kills - alive;
         if (this.spawnT <= 0 && alive < B.MAX_ALIVE && missing > 0) {
@@ -137,11 +138,71 @@ LM.battle = {
         const B = LM.BATTLE, w = B.WAVES[n];
         this.state = 'fight';
         this.wave = n; this.kills = 0; this.spawnT = 0.5; this.bossDead = false;
+        this.shellT = B.SHELL_EVERY[0];
+        this._callAllies(B.ALLIES[n] || 2);
         if (w.boss) this._spawnBoss(w.boss);
         LM.ui.toast(LM.t('battle.wave', { n: n + 1, total: B.WAVES.length }), 'warn');
         LM.audio.play('quest');
         this._render();
         LM.platform.track('battle_wave', { wave: n + 1 });
+    },
+
+    // 3.8 — Renforts : des soldats alliés arrivent du côté du joueur à chaque vague
+    _callAllies(n) {
+        const poi = this.place(), W = LM.world, E = LM.entities, P = LM.player.pos;
+        const base = Math.atan2(P.z - poi.z, P.x - poi.x);
+        let sent = 0;
+        for (let i = 0; i < n * 4 && sent < n; i++) {
+            const a = base + (Math.random() - 0.5) * 1.2, r = 8 + Math.random() * 7;
+            const x = Math.floor(poi.x + Math.cos(a) * r) + 0.5, z = Math.floor(poi.z + Math.sin(a) * r) + 0.5;
+            if (!W.isLoaded(x, z)) continue;
+            const gy = W.groundAt(x, z);
+            if (gy === null || !E._free(x, gy, z)) continue;
+            E.spawnAlly(x, gy, z);
+            sent++;
+        }
+        if (sent) LM.ui.toast(LM.t('battle.allies', { n: sent }), 'gold');
+    },
+
+    // 3.8 — Artillerie : un obus siffle, un cercle marque le point de chute, puis tout saute
+    _artillery(dt) {
+        const B = LM.BATTLE, poi = this.place();
+        this.shellT = (this.shellT === undefined ? B.SHELL_EVERY[0] : this.shellT) - dt;
+        if (this.shellT > 0) return;
+        const [lo, hi] = B.SHELL_EVERY;
+        this.shellT = lo + Math.random() * (hi - lo);
+        const P = LM.player.pos;
+        // la moitié des obus tombe au hasard dans l'arène, l'autre moitié vise large autour du joueur
+        const onMe = Math.random() < 0.5;
+        const a = Math.random() * Math.PI * 2, r = onMe ? 4 + Math.random() * 7 : Math.random() * 15;
+        const x = (onMe ? P.x : poi.x) + Math.cos(a) * r, z = (onMe ? P.z : poi.z) + Math.sin(a) * r;
+        const gy = LM.world.groundAt(x, z);
+        if (gy === null) return;
+        LM.audio.play('bow');
+        this._mark(x, gy, z, B.SHELL_WARN);
+        setTimeout(() => {
+            if (this.state !== 'fight') return;
+            LM.bombs.explode(x, gy + 0.4, z, B.SHELL, 'mob');
+        }, B.SHELL_WARN * 1000);
+    },
+    _mark(x, y, z, dur) {
+        if (!this._ringGeo) {
+            this._ringGeo = new THREE.RingGeometry(1.4, 2.4, 20);
+            this._ringGeo.rotateX(-Math.PI / 2);
+        }
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(this._ringGeo, mat);
+        ring.position.set(x, y + 0.06, z);
+        this.scene.add(ring);
+        const t0 = performance.now();
+        const tick = () => {
+            const k = (performance.now() - t0) / (dur * 1000);
+            if (k >= 1) { this.scene.remove(ring); mat.dispose(); return; }
+            ring.scale.setScalar(1.6 - k * 0.6);
+            mat.opacity = 0.35 + 0.5 * (Math.sin(k * 26) > 0 ? 1 : 0.2);
+            requestAnimationFrame(tick);
+        };
+        tick();
     },
 
     _spawn(wave) {
@@ -188,6 +249,7 @@ LM.battle = {
         this.state = 'idle';
         this.wave = 0; this.kills = 0;
         this.cool = B.COOLDOWN;
+        for (const a of LM.entities.allies) a.remove = true;
         g.stats.battles = (g.stats.battles || 0) + 1;
         LM.ui.renderBattle(null);
         LM.ui.toast(LM.t('battle.won'), 'gold');
@@ -200,6 +262,7 @@ LM.battle = {
     _stop(notify) {
         const had = this.state === 'fight' || this.state === 'pending';
         for (const m of LM.entities.monsters) if (m.battle && !m.dead) m.remove = true;
+        for (const a of LM.entities.allies) a.remove = true;
         if (LM.game._clearArena) LM.game._clearArena();
         this.state = 'idle';
         this.wave = 0; this.kills = 0; this.bossDead = false;
