@@ -396,7 +396,7 @@
                 for (let i = 1; i <= n; i++) set(lx, h + i, lz, ID.crystal_block);
             }
             // Lieux rares et repères (ruines, tour, portail, statue, arbre géant, grotte…)
-            for (const poi of this.poisNear(bx + CS / 2, bz + CS / 2, CS / 2 + 14)) this._buildPoi(poi, bx, bz, set);
+            for (const poi of this.poisNear(bx + CS / 2, bz + CS / 2, CS / 2 + 30)) this._buildPoi(poi, bx, bz, set);
             // 2.8 : caches des objets cachés (missions)
             if (LM.missions) LM.missions.buildRelics(bx, bz, set, this._poiSkip.has(this.chunkKey(cx, cz)));
             // Comptoir du marchand (mode Survival)
@@ -467,8 +467,10 @@
                 if (p && !p.type) cand.push(p);
             }
             cand.sort((a, b) => hash2(a.i, a.j, C.SEED + 7105) - hash2(b.i, b.j, C.SEED + 7105));
-            // 3.5 : un seul champ de bataille par monde, sur un terrain plat et sec, loin du camp et des autres lieux
-            const bf = this._pickBattlefield(cand);
+            // 3.9 : le champ de bataille est posé tout près du camp — on voit et on entend la guerre dès le départ.
+            // Il reste dans sa propre zone de lieux, sinon la structure ne serait pas construite au bon endroit.
+            this._placeBattlefield();
+            const bf = null;
             const cycle = ['tower', 'cave', 'ruin', 'giant_tree', 'statue', 'portal', 'camp_ruin', 'chest', 'tower', 'ruin'];
             let c = 0;
             for (const p of cand) {
@@ -477,8 +479,38 @@
                 p.type = cycle[c++ % cycle.length];
             }
         },
-        // 3.5 — Choix du champ de bataille : assez loin pour être un but, assez plat pour se battre,
-        // et sans autre lieu à côté (la place est large : rien ne doit se chevaucher).
+        // 3.9 — Le champ de bataille est planté dans une zone voisine du camp : on cherche, entre 46 et 64 blocs,
+        // un terrain plat et sec assez large. La zone choisie perd son lieu d'origine (une tour de moins).
+        _placeBattlefield() {
+            const R = (LM.BATTLE && LM.BATTLE.RADIUS) || 17, cell = this.POI_CELL;
+            let best = null, bestScore = -1;
+            for (let k = 0; k < 64; k++) {
+                const a = k * 0.0982, d = 46 + (k % 4) * 6;                  // un tour complet, quatre couronnes
+                const x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+                if (Math.abs(x) > C.WORLD_RADIUS - 40 || Math.abs(z) > C.WORLD_RADIUS - 40) continue;
+                let lo = 999, hi = -999, ok = true;
+                for (let t = 0; t < 10 && ok; t++) {                          // terrain plat et sec sur tout le champ
+                    const b = t * 0.7, r = t ? R * 0.9 : 0;
+                    const sx = Math.round(x + Math.cos(b) * r), sz = Math.round(z + Math.sin(b) * r);
+                    const raw = this._height(sx, sz) - this.heightOffset;
+                    if (isWater(sx, sz, raw) || raw < 5 || raw > 26) ok = false;
+                    lo = Math.min(lo, raw); hi = Math.max(hi, raw);
+                }
+                if (!ok) continue;
+                const score = 100 - (hi - lo) * 10 - Math.abs(d - 52);        // le plus plat, et pas trop loin
+                if (score > bestScore) { bestScore = score; best = { x, z, i: Math.floor(x / cell), j: Math.floor(z / cell) }; }
+            }
+            if (!best) return;
+            if (this._poiSkip.has(this.chunkKey(Math.floor(best.x / CS), Math.floor(best.z / CS)))) return;
+            const key = best.i + ',' + best.j;
+            this._poiCache.set(key, {
+                x: best.x, z: best.z, y: this._height(best.x, best.z), type: 'battlefield',
+                rot: 0, id: key, i: best.i, j: best.j, forest: false,
+            });
+        },
+
+        // 3.5 — Ancien choix du champ de bataille, gardé pour référence : le plus proche du camp
+        // parmi les lieux lointains assez plats.
         _pickBattlefield(cand) {
             const R = (LM.BATTLE && LM.BATTLE.RADIUS) || 17;
             const all = [];
@@ -648,7 +680,8 @@
                     const R = (LM.BATTLE && LM.BATTLE.RADIUS) || 17;
                     const X0 = Math.max(p.x - R - 2, bx), X1 = Math.min(p.x + R + 2, bx + CS - 1);
                     const Z0 = Math.max(p.z - R - 2, bz), Z1 = Math.min(p.z + R + 2, bz + CS - 1);
-                    if (X0 > X1 || Z0 > Z1) break;
+                    // Pas de sortie anticipée ici : la forteresse est bâtie à 26 blocs du centre, donc
+                    // dans des zones qui ne touchent pas le terrain de l'arène. Chaque pose est déjà découpée.
                     const B = (x, y, z, id, onlyAir) => set(x - bx, y, z - bz, id, onlyAir);
                     // Cratères d'obus (positions tirées de la graine : les mêmes à chaque partie)
                     const craters = [];
@@ -732,6 +765,57 @@
                         B(doorX, y0 + 1, doorZ, 0); B(doorX, y0 + 2, doorZ, 0);       // entrée de 2 blocs
                         B(cx - (dirX ? sgn : 0), y0 + 1, cz - (dirX ? 0 : sgn), ID.torch);
                         if (k !== 1) B(cx + (dirX ? 0 : 1), y0 + 1, cz + (dirX ? 1 : 0), ID.chest);   // caisse d'armes
+                    }
+                    // 3.9 — Forteresse ennemie : muraille crénelée et donjon, sur le bord opposé au camp.
+                    // Elle est posée à 26 blocs du centre, face au camp : on la voit du comptoir.
+                    {
+                        const fa = Math.atan2(p.z, p.x);                     // direction opposée au camp
+                        const fx = Math.round(p.x + Math.cos(fa) * 26), fz = Math.round(p.z + Math.sin(fa) * 26);
+                        const ew = Math.abs(Math.cos(fa)) > Math.abs(Math.sin(fa));   // mur en largeur ou en profondeur
+                        const fy = y0;
+                        const F = (dx, dy, dz, id, onlyAir) => {
+                            const x = fx + (ew ? dz : dx), z = fz + (ew ? dx : dz);
+                            if (x < bx || x >= bx + CS || z < bz || z >= bz + CS) return;
+                            B(x, fy + dy, z, id, onlyAir);
+                        };
+                        // terrain aplani sous la forteresse
+                        for (let dx = -11; dx <= 11; dx++) for (let dz = -8; dz <= 8; dz++) {
+                            const x = fx + (ew ? dz : dx), z = fz + (ew ? dx : dz);
+                            if (x < bx || x >= bx + CS || z < bz || z >= bz + CS) continue;
+                            const h = this._height(x, z);
+                            for (let y = fy + 1; y <= Math.max(fy + 16, h); y++) B(x, y, z, 0);
+                            for (let y = h + 1; y < fy; y++) B(x, y, z, ID.dirt);
+                            B(x, fy, z, ID.mossy_bricks);
+                        }
+                        // muraille face au champ, créneaux et porte barrée
+                        for (let dx = -11; dx <= 11; dx++) {
+                            for (let dy = 1; dy <= 5; dy++) {
+                                const crenel = dy === 5 && (dx % 2 === 0);
+                                F(dx, dy, -6, crenel ? 0 : ID.bricks);
+                            }
+                            if (Math.abs(dx) <= 1) { F(dx, 1, -6, 0); F(dx, 2, -6, 0); F(dx, 3, -6, ID.oak_wood); }   // porte
+                        }
+                        for (const sx of [-11, 11]) {                        // tours d'angle
+                            for (let dy = 1; dy <= 8; dy++) for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+                                const wall = Math.abs(ox) === 1 || Math.abs(oz) === 1;
+                                F(sx + ox, dy, -6 + oz, dy === 8 ? (Math.abs(ox) + Math.abs(oz) === 2 ? 0 : ID.bricks) : wall ? ID.bricks : 0);
+                            }
+                            F(sx, 9, -6, ID.torch);
+                        }
+                        // donjon derrière la muraille
+                        for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+                            const wall = Math.abs(dx) === 4 || Math.abs(dz) === 4;
+                            for (let dy = 1; dy <= 11; dy++) {
+                                if (dy === 11) { F(dx, dy, 2 + dz, (Math.abs(dx) === 4 && Math.abs(dz) === 4) ? 0 : ID.mossy_bricks); continue; }
+                                const win = wall && dy % 4 === 3 && (dx === 0 || dz === 0);
+                                F(dx, dy, 2 + dz, win ? 0 : wall ? ID.mossy_bricks : 0);
+                            }
+                        }
+                        for (let dy = 1; dy <= 2; dy++) F(0, dy, -2, 0);      // entrée du donjon
+                        F(0, 12, 2, ID.obsidian); F(0, 13, 2, ID.obsidian);   // mât de la bannière ennemie
+                        F(1, 13, 2, ID.bricks); F(1, 12, 2, ID.bricks);
+                        F(-3, 1, -1, ID.torch); F(3, 1, -1, ID.torch);
+                        F(0, 1, 5, ID.chest);                                 // butin du donjon
                     }
                     // Monument central : socle, pilier d'obsidienne, bannière et torches
                     for (let ox = -2; ox <= 2; ox++) for (let oz = -2; oz <= 2; oz++) {

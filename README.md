@@ -35,6 +35,12 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.9 — la guerre devant la porte, et la forteresse
+
+- **Champ de bataille à côté du camp** : il n'est plus tiré au sort parmi les lieux lointains, il est planté entre 46 et 64 blocs du comptoir, sur le terrain plat et sec le plus proche. Depuis le camp on voit les deux armées, les bannières et la colonne de fumée, et on entend les tambours dès qu'un affrontement commence.
+- **Forteresse ennemie** : muraille crénelée de 23 blocs avec porte barrée et tours d'angle, donjon de 11 blocs de haut derrière, bannière noire au sommet, torches, et un coffre dans le donjon. Posée à 26 blocs du centre, du côté opposé au camp : c'est la silhouette qui ferme l'horizon du champ.
+- **Correctif** : la construction du lieu s'arrêtait dès que la zone générée ne touchait pas le disque de l'arène — la forteresse n'était bâtie qu'à moitié. La marge de recherche des lieux passe de 14 à 30 blocs.
+
 ## Nouveautés 3.8 — un vrai champ de bataille
 
 Deux armées s'affrontent autour du joueur, au lieu de vagues qui arrivent sur lui.
