@@ -303,24 +303,26 @@ LM.danger = {
     },
 
     // ---------------- Événements aléatoires ----------------
+    // 3.5 : deux événements de tueurs, possibles dès le début de l'aventure —
+    // l'assaut quand le joueur est au camp, le raid quand il est parti au loin.
     EVENTS: {
-        // 3.5 : le raid de tueurs est le seul événement possible dès le début de l'aventure
-        raid:    { dur: 75, ok: () => true },
-        cavein:  { dur: 7,  ok: (c) => c.ug && c.tier >= 1 },
-        storm:   { dur: 75, ok: (c) => !c.ug && c.tier >= 1 },
-        attack:  { dur: 60, ok: (c) => c.tier >= 1 },
-        quake:   { dur: 9,  ok: (c) => c.tier >= 2 },
-        invasion:{ dur: 70, ok: (c) => c.tier >= 2 && !c.ug },
+        camp_raid: { dur: 90, ok: (c) => c.nearCamp },
+        raid:      { dur: 75, ok: (c) => !c.nearCamp },
+        cavein:  { dur: 7,  ok: (c) => c.ug && c.tier >= 1 && !c.nearCamp },
+        storm:   { dur: 75, ok: (c) => !c.ug && c.tier >= 1 && !c.nearCamp },
+        attack:  { dur: 60, ok: (c) => c.tier >= 1 && !c.nearCamp },
+        quake:   { dur: 9,  ok: (c) => c.tier >= 2 && !c.nearCamp },
+        invasion:{ dur: 70, ok: (c) => c.tier >= 2 && !c.ug && !c.nearCamp },
     },
     _events(dt, P, ug) {
         const g = LM.game;
         if (this.event) { this._runEvent(dt, P, ug); return; }
         this._eventT -= dt;
         if (this._eventT > 0) return;
-        const ctx = { ug, tier: this.tier() };
         const nearCamp = g.distToBase() < LM.CFG.BASE_SAFE_RADIUS + 8;
+        const ctx = { ug, tier: this.tier(), nearCamp };
         const list = Object.keys(this.EVENTS).filter(k => this.EVENTS[k].ok(ctx));
-        if (nearCamp || !list.length || g.paused) { this._eventT = 30; return; }
+        if (!list.length || g.paused) { this._eventT = 30; return; }
         const [a, b] = LM.DANGER.EVENT_EVERY;
         this._eventT = a + Math.random() * (b - a);
         this.start(list[Math.floor(Math.random() * list.length)]);
@@ -335,6 +337,7 @@ LM.danger = {
         if (key === 'quake' || key === 'cavein') { this._shake = E.dur; this._shakeAmp = key === 'quake' ? 0.22 : 0.12; ev.rock = 1.2; }
         if (key === 'attack') this._spawnPack(3 + this.tier());
         if (key === 'raid') this._spawnRaid();
+        if (key === 'camp_raid') this._spawnCampRaid();
         if (key === 'invasion') ev.spawn = 0;
         LM.ui.renderEvent(ev);
     },
@@ -360,6 +363,28 @@ LM.danger = {
             if (m) this.event.mobs.push(m);
         }
         LM.ui.toast(LM.t('event.raid.warn'), 'warn');
+    },
+
+    // 3.5 — Assaut du camp : les tueurs arrivent par l'extérieur et entrent dans le camp.
+    // Hors assaut, le camp reste un refuge où aucune créature ne met les pieds.
+    _spawnCampRaid() {
+        const tier = Math.min(3, this.tier()), B = LM.world.base;
+        const n = LM.RAID.count[tier] + (tier ? 1 : 0), types = LM.RAID.types[tier];   // un seul assaillant au tout début
+        for (let i = 0; i < n; i++) {
+            const type = types[Math.floor(Math.random() * types.length)];
+            for (let tries = 0; tries < 12; tries++) {
+                const a = Math.random() * Math.PI * 2, r = LM.CFG.BASE_SAFE_RADIUS + 2 + Math.random() * 6;
+                const x = Math.floor(B.x + Math.cos(a) * r) + 0.5, z = Math.floor(B.z + Math.sin(a) * r) + 0.5;
+                if (!LM.world.isLoaded(x, z)) continue;
+                const gy = LM.world.groundAt(x, z);
+                if (gy === null || !LM.entities._free(x, gy, z)) continue;
+                const m = LM.entities.spawnMonster(type, x, gy, z, { persist: true, event: 'camp_raid', assault: true });
+                this.event.mobs.push(m);
+                break;
+            }
+        }
+        LM.ui.toast(LM.t('event.camp_raid.warn'), 'warn');
+        LM.audio.play('thunder');
     },
 
     _runEvent(dt, P, ug) {
@@ -393,7 +418,7 @@ LM.danger = {
         }
         // Attaque : terminée quand tous les assaillants sont vaincus (ou partis)
         const alive = ev.mobs.filter(m => !m.dead && LM.entities.monsters.includes(m)).length;
-        const squad = ev.key === 'attack' || ev.key === 'raid';
+        const squad = ev.key === 'attack' || ev.key === 'raid' || ev.key === 'camp_raid';
         if (squad && ev.mobs.length && alive === 0) return this._endEvent(true);
         if (ev.t <= 0) return this._endEvent(!squad || alive === 0);
         LM.ui.renderEvent(ev, alive);
@@ -403,7 +428,7 @@ LM.danger = {
         this.event = null;
         this._shake = 0;
         if (ev.key === 'storm') { g.weather = this._prevWeather === 'storm' ? 'rain' : (this._prevWeather || 'clear'); g.weatherTimer = 60 + Math.random() * 60; }
-        for (const m of ev.mobs) m.event = null;          // les survivants redeviennent des créatures normales
+        for (const m of ev.mobs) { m.event = null; m.assault = false; }   // les survivants quittent le camp et redeviennent des créatures normales
         LM.ui.renderEvent(null);
         if (!won) { LM.ui.toast(LM.t('event.over'), ''); return; }
         // Récompense : pièces (attaque, tempête…) ou coffre spécial (invasion)
@@ -411,8 +436,9 @@ LM.danger = {
             const loot = g.rollChestLoot(3);
             LM.rewards.offer({ kind: 'invasion', title: LM.t('reward.invasion'), coins: loot.coins, items: loot.items, placement: 'special_chest' });
         } else {
-            const coins = { raid: LM.RAID.coins, attack: 30, storm: 25, quake: 20, cavein: 20 }[ev.key] + tier * (ev.key === 'raid' ? 20 : 15);
-            const items = ev.key === 'raid' ? { bomb: 1 } : {};
+            const squadEv = ev.key === 'raid' || ev.key === 'camp_raid';
+            const coins = { raid: LM.RAID.coins, camp_raid: LM.RAID.coins + 20, attack: 30, storm: 25, quake: 20, cavein: 20 }[ev.key] + tier * (squadEv ? 20 : 15);
+            const items = squadEv ? { bomb: 1 } : {};
             LM.rewards.offer({ kind: ev.key, title: LM.t('reward.event', { e: LM.t('event.' + ev.key) }), coins, items, placement: 'survival_bonus' });
         }
     },

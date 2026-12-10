@@ -456,6 +456,9 @@ LM_LANG.fr = {
     'mob.golem': 'Golem', 'mob.scorpion': 'Scorpion', 'mob.bat': 'Chauve-souris', 'mob.golem_corrupt': 'Golem corrompu',
     'mob.spider_giant': 'Araignée géante', 'mob.crawler': 'Rampant des profondeurs',
     // ---- 3.5 : tueurs, champ de bataille, cachettes, armes et bombes ----
+    'event.camp_raid': 'Assaut du camp',
+    'event.camp_raid.text': 'Des tueurs attaquent le camp. Défends-le !',
+    'event.camp_raid.warn': 'Des tueurs attaquent le camp !',
     'event.raid': 'Raid de tueurs',
     'event.raid.text': 'Une escouade de tueurs te traque. Abats-les !',
     'event.raid.warn': 'Des tueurs ont flairé ta trace !',

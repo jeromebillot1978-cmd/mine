@@ -241,6 +241,7 @@ LM.entities = {
         const m = Object.assign(mesh, {
             type, boss: !!boss, bossKey: boss ? opts.key : null,
             persist: !!(opts && opts.persist), fly: !!t.fly, event: (opts && opts.event) || null,
+            assault: !!(opts && opts.assault),      // 3.5 : assaillant du camp — le refuge ne le repousse pas
             hp, maxHp: hp, damage: boss ? opts.damage : t.damage, speed: boss ? opts.speed : t.speed,
             vy: 0, attackCd: 1, walk: 0, hitFlash: 0, dead: false, deathTimer: 0,
             wander: new THREE.Vector2(), wanderTimer: 0, soundTimer: 3 + Math.random() * 6,
@@ -311,7 +312,7 @@ LM.entities = {
         const nx = p.x + dx, nz = p.z + dz;
         if (!LM.world.isLoaded(nx, nz)) return false;
         // 2.3.2 : le camp est un refuge — une créature ne peut pas y entrer (elle peut seulement en sortir)
-        if (!e.isAnimal && !e.isCompanion && LM.MONSTERS[e.type] && this._safe && this._safe(nx, nz) && !this._safe(p.x, p.z)) return false;
+        if (!e.isAnimal && !e.isCompanion && !e.assault && LM.MONSTERS[e.type] && this._safe && this._safe(nx, nz) && !this._safe(p.x, p.z)) return false;
         const fy = Math.floor(p.y + 0.01);
         if (this._free(nx, fy, nz)) { p.x = nx; p.z = nz; return true; }
         if (e.onGround && this._free(nx, fy + 1, nz) && this._free(p.x, fy + 1, p.z)) { p.x = nx; p.z = nz; p.y = fy + 1; return true; }
@@ -367,7 +368,7 @@ LM.entities = {
             //  - dans le camp, une créature fuit vers l'extérieur puis disparaît (les boss reculent seulement)
             //  - si le joueur est dans le camp, plus personne ne le poursuit
             //  - après 40 s de poursuite sans le toucher, la créature abandonne pendant 25 s
-            const inSafe = !m.boss && ctx.safe(p.x, p.z);
+            const inSafe = !m.boss && !m.assault && ctx.safe(p.x, p.z);
             if (inSafe) {
                 m.fleeT = (m.fleeT || 0) + dt;
                 if (m.fleeT > 4) { m.remove = true; continue; }
@@ -380,7 +381,7 @@ LM.entities = {
             const hunt = m.boss ? 40 : (T.hunt || 0);
             const seen = !hunt || !ctx.hidden || dist < 2.5;      // seuls les tueurs perdent la trace du joueur caché
             const reach = Math.max(16, hunt);
-            const chasing = !playerSafe && !inSafe && !(m.giveUp > 0) && !(m.backOff > 0) && seen
+            const chasing = (!playerSafe || m.assault) && !inSafe && !(m.giveUp > 0) && !(m.backOff > 0) && seen
                 && (dist < reach || (m.event && dist < 40)) && Math.abs(dy) < (hunt ? 14 : 6) && ctx.damageEnabled;
             if (chasing) {
                 m.chaseT = (m.chaseT || 0) + dt;

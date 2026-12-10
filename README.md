@@ -44,6 +44,7 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
 - **Cachettes** : sous un toit avec des murs autour (bunker, tranchée couverte, ou tout abri construit par le joueur), les tueurs perdent la trace du joueur et fouillent sa dernière position connue. Le témoin « Caché » apparaît dans le HUD ; après 3 secondes, l'**embuscade** est armée et le coup suivant fait le double de dégâts.
 - **Nouveau bloc** : sac de sable (barricades), fabricable et vendu au comptoir.
 - **De l'action tout de suite** : deux bombes au départ, **raid de tueurs** (nouvel événement) dès les premières minutes de jeu hors du camp, premier événement à 90 s au lieu de 4 min, tueurs la nuit dès le début de l'aventure et dans les galeries, bombes trouvables dans les coffres.
+- **Assaut du camp** : quand le joueur est au camp, les tueurs viennent l'y chercher (seul événement possible près du comptoir). Pendant l'assaut, le refuge ne les repousse plus ; le reste du temps, aucune créature n'entre dans le camp, comme avant. Butin : pièces et une bombe.
 - **Champ de bataille à portée** : entre 55 et 130 blocs du camp, et la flèche de guidage le montre quand il n'y a pas d'objectif de quête en cours.
 - **Décor préservé** : l'arène est aplanie puis raccordée en pente au relief, les arbres qui la traversaient sont retirés, et rien ne pousse sur la terre brûlée — le décor du reste du monde est inchangé.
 
