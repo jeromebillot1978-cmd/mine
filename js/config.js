@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.9';
+LM.VERSION = '3.10';
 
 LM.CFG = {
     CHUNK: 16,
@@ -528,7 +528,8 @@ LM.DEX = {
     lorenite: { rarity: 'legendary', ore: 'lorenite_ore', minY: -96, maxY: -41, where: 'lava' },
 };
 LM.RARITIES = ['common', 'rare', 'epic', 'legendary'];
-LM.RARITY_COLORS = { common: '#b9c2cc', rare: '#4da3ff', epic: '#b45cff', legendary: '#ffb020' };
+// 3.10 : raretés dans la palette du jeu — pierre, cuivre, braise, or (du plus froid au plus chaud)
+LM.RARITY_COLORS = { common: '#b9ab96', rare: '#cf7a3a', epic: '#e2452f', legendary: '#ffb020' };
 // Récompenses de collection (part des minerais découverts)
 LM.DEX_REWARDS = [
     { pct: 25,  id: 'coins',  value: 0.05 },   // +5 % de pièces

@@ -782,7 +782,7 @@ LM.ui = {
         el.querySelector('.dr-text').textContent = master ? LM.t('dex.masterText') : LM.t('dex.progress', { n: LM.camp.discovered(LM.game), t: LM.ORE_KEYS.length, p: r.pct });
         const conf = el.querySelector('.dr-confetti');
         conf.innerHTML = '';
-        const colors = ['#ffb020', '#4da3ff', '#b45cff', '#57d36b', '#ff5a5a', '#fff2b0'];
+        const colors = ['#ffb020', '#f5b83c', '#e2622a', '#ffd98a', '#c87a38', '#fff2b0'];   // 3.10 : confettis aux teintes du jeu
         for (let i = 0; i < (master ? 70 : 26); i++) {
             const c = document.createElement('i');
             const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * (master ? 260 : 150);

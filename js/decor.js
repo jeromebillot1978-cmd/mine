@@ -534,6 +534,51 @@ LM.decor = (function () {
             this._dirty = true;
         },
 
+        // ---------------- 3.10 : poussière dans l'air ----------------
+        // Une poignée de grains qui dérivent autour du joueur. Ils suivent une boîte glissante :
+        // dès qu'un grain sort du cube, il réapparaît de l'autre côté — le champ paraît infini
+        // pour 160 points mis à jour par image.
+        _initDust() {
+            const N = 160, R = 13;
+            const pos = new Float32Array(N * 3), sp = new Float32Array(N * 2);
+            for (let i = 0; i < N; i++) {
+                pos[i * 3] = (Math.random() - 0.5) * 2 * R;
+                pos[i * 3 + 1] = (Math.random() - 0.5) * 2 * R;
+                pos[i * 3 + 2] = (Math.random() - 0.5) * 2 * R;
+                sp[i * 2] = 0.1 + Math.random() * 0.25;            // vitesse de chute
+                sp[i * 2 + 1] = Math.random() * 6.283;             // phase du balancement
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 0.075, color: 0xffd7a2, transparent: true, opacity: 0.42,
+                depthWrite: false, sizeAttenuation: true, fog: true,
+            });
+            this._dust = new THREE.Points(geo, mat);
+            this._dust.frustumCulled = false;
+            this._dustSp = sp;
+            this._dustR = R;
+            this.scene.add(this._dust);
+        },
+        _updateDust(dt, P, night) {
+            if (!this._dust) this._initDust();
+            const d = this._dust, R = this._dustR, sp = this._dustSp;
+            const arr = d.geometry.attributes.position.array;
+            this._dustT = (this._dustT || 0) + dt;
+            for (let i = 0; i < arr.length; i += 3) {
+                const k = (i / 3) * 2;
+                arr[i] += Math.sin(this._dustT * 0.6 + sp[k + 1]) * dt * 0.35;      // balancement
+                arr[i + 1] -= sp[k] * dt;                                           // chute lente
+                arr[i + 2] += Math.cos(this._dustT * 0.5 + sp[k + 1]) * dt * 0.3;
+                // boîte glissante centrée sur le joueur
+                if (arr[i] - P.x > R) arr[i] -= 2 * R; else if (arr[i] - P.x < -R) arr[i] += 2 * R;
+                if (arr[i + 1] - P.y > R) arr[i + 1] -= 2 * R; else if (arr[i + 1] - P.y < -R) arr[i + 1] += 2 * R;
+                if (arr[i + 2] - P.z > R) arr[i + 2] -= 2 * R; else if (arr[i + 2] - P.z < -R) arr[i + 2] += 2 * R;
+            }
+            d.geometry.attributes.position.needsUpdate = true;
+            d.material.opacity = night ? 0.22 : 0.42;
+        },
+
         // ---------------- 3.8 : l'armée au loin (deux lignes qui s'affrontent) ----------------
         // Des centaines de combattants dessinés en quelques appels : ils n'ont pas d'intelligence,
         // ils donnent la masse de la bataille autour de l'arène où le joueur se bat vraiment.
@@ -914,7 +959,7 @@ LM.decor = (function () {
             }
             this._updateLandmarks(P.x, P.z, ctx.fog, ctx.night);
             if (this._army === undefined) this._initArmy();        // 3.8 : l'armée du champ de bataille
-            if (!ctx.paused) this._updateArmy(dt, P);
+            if (!ctx.paused) { this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night); }
             const h = window.innerHeight || 720;
             this._amb.soft.mat.uniforms.uScale.value = this._amb.glow.mat.uniforms.uScale.value = h * 0.6;
             if (!ctx.paused) this._updateAmbient(dt, P, ctx);
@@ -928,6 +973,7 @@ LM.decor = (function () {
             this._landmarks = [];
             this._poiProps = null;
             if (this._army) { this.scene.remove(this._army.foot); this.scene.remove(this._army.horse); }
+            if (this._dust) { this.scene.remove(this._dust); this._dust.geometry.dispose(); this._dust.material.dispose(); this._dust = null; }
             this._army = undefined;                 // 3.8 : l'armée est reconstruite pour le nouveau monde
             if (this._ready) this._initLandmarks();
             this._dirty = true;

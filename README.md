@@ -35,6 +35,20 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.10 — une seule identité graphique
+
+Tout le jeu adopte le style de la zone de jeu : survie voxel, teintes chaudes, interface sombre à contours lumineux. Aucune mécanique, aucun équilibrage n'a bougé — seuls le design, l'interface et les effets changent.
+
+- **Jetons de couleur** : un seul jeu de variables dans `:root` (or, cuivre, braise, bois, surfaces, contours, ombres, rayons). Plus aucune couleur en dur dans les composants, donc une teinte se change à un seul endroit.
+- **Du violet froid aux teintes du monde** : fonds, contours, barres, écran de chargement, écran d'erreur, listes déroulantes, carte de récompense et barre de boss passent au brun chaud et au cuivre.
+- **Tutoriel** : il était en néon cyan et magenta, le plus gros écart avec le jeu. Il garde son cadre biseauté et son balayage, mais en braise et en or.
+- **Surface commune** : fond sombre translucide, contour lumineux discret, ombre profonde et filet de lumière en haut — la même recette pour le HUD, les fenêtres, les bandeaux, la boutique, le camp et le Mineraidex.
+- **Boutons** : survol, pression (enfoncement et ombre interne), repère clavier et animation de clic sur tous les boutons, onglets, segments, cases et emplacements. Les boutons de pub passent du vert au cuivre, le relevage gratuit garde un vert de forêt.
+- **Réglages** : curseurs et cases à cocher dessinés comme le reste, à la place des contrôles gris du navigateur.
+- **Effets** : voile chaud sur les bords de l'écran, reflet lent sur les objets rares, carte de récompense qui respire, gains plus lisibles, et **poussière qui flotte dans l'air** autour du joueur (160 grains dans une boîte glissante).
+- **Mobile** : fenêtres jamais coupées (vérifié écran par écran en 390 × 780), cibles tactiles d'au moins 46 px, grilles resserrées, et l'aide « Comment jouer » ne chevauche plus la carte de quête ni le titre d'accueil.
+- **Raretés** : pierre, cuivre, braise, or — une échelle qui chauffe, à la place du bleu et du violet.
+
 ## Nouveautés 3.9 — la guerre devant la porte, et la forteresse
 
 - **Champ de bataille à côté du camp** : il n'est plus tiré au sort parmi les lieux lointains, il est planté entre 46 et 64 blocs du comptoir, sur le terrain plat et sec le plus proche. Depuis le camp on voit les deux armées, les bannières et la colonne de fumée, et on entend les tambours dès qu'un affrontement commence.
