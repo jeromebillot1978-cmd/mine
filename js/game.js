@@ -189,6 +189,7 @@ LM.game = {
         LM.world.init(this.scene, mode, mods);
         if (LM.ui._minimapColors) LM.ui._minimapColors.clear();     // 3.0 : couleurs de la mini-carte propres à chaque monde
         if (!LM.decor._ready) LM.decor.init(this.scene); else LM.decor.reset();   // décor vivant (après le monde : lieux rares)
+        if (!LM.npc._ready) LM.npc.init(this.scene); else LM.npc.reset();         // 3.14 : habitants du camp (décor pur)
         this._resetState(mode);
         if (data) this._applySave(data);
         LM.danger.reset();
@@ -2470,6 +2471,7 @@ LM.game = {
 
         this._updateSky(paused ? 0 : dt);
         LM.decor.update(dt, P.pos, { night: this.isNight(), day: this._dayF === undefined ? 1 : this._dayF, fog: this.scene.fog.color, paused });
+        LM.npc.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         this._lightsT -= dt;
         if (this._lightsT <= 0) { this._lightsT = 0.5; this._updateTorchLights(); }
         this._hudT = (this._hudT || 0) - dt;

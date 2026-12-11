@@ -35,6 +35,30 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.14 — le camp est habité
+
+Trois PNJ purement décoratifs vivent au camp. Tout tient dans un module isolé, `js/npc.js` :
+aucun bloc posé, aucune sauvegarde lue ou écrite, aucune ressource, aucun échange, aucune
+statistique, aucune interaction de jeu. Le joueur ne peut ni les toucher ni les frapper :
+ce sont des meshes, pas des entités.
+
+- **Le forgeron** — tablier de cuir, bandeau, marteau. Il tourne autour de son atelier, inspecte
+  les caisses, revient à son enclume (une enclume décorative a été ajoutée près des outils) et
+  frappe toutes les 4 à 8 secondes, avec une gerbe d'étincelles. Parfois il s'étire.
+- **L'explorateur** — sac à dos, gourde, chapeau à larges bords. Il parcourt le camp, observe les
+  bâtiments, va regarder l'horizon et déplie sa carte, le nez en l'air.
+- **Le marchand ambulant** — toque, besace et charrette chargée de caisses et de jarres. Il
+  stationne, change de place lentement, quitte le camp pour la route puis revient une minute ou
+  deux plus tard ; la charrette le suit, roues qui tournent.
+- **Déplacement léger** — pas de recherche de chemin : chacun vise un point d'intérêt du camp
+  (enclume, caisses, tonneaux, feu, linge, perches à lanterne), oscille légèrement en marchant et
+  change de but quand un mur, un atelier ou une caisse le gêne. Ils ne sortent jamais du camp.
+- **Petites scènes** — quand deux habitants se croisent, ils s'arrêtent quelques secondes face à
+  face. Aucun texte à l'écran, seulement des animations.
+- **La nuit** — ils préfèrent nettement les zones éclairées : feu de camp et perches à lanterne.
+- **Coût** — l'IA ne tourne que dix fois par seconde, et rien n'est calculé ni affiché si le joueur
+  est à plus de 70 blocs du camp.
+
 ## Nouveautés 3.13 — un monde vivant
 
 Passe purement visuelle : aucun bloc, aucune recette, aucun combat, aucune sauvegarde n'est touché.
