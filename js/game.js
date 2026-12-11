@@ -248,6 +248,8 @@ LM.game = {
         this.questProgress = 0;
         this.stats = { mined: 0, ores: 0, placed: 0, kills: 0, coinsEarned: 0, nights: 0, deaths: 0, playTime: 0, crafted: 0, chests: 0, animals: 0, maxDepth: 0, life: { t: 0, kills: 0, ores: 0 } };
         Object.assign(this, LM.camp.defaults());       // camp, buildings, mineraiDex, collectionProgress
+        Object.assign(this, LM.talents.defaults());   // 3.19 : talents et éclats
+        LM.sidequests.load(this, null);               // 3.19 : trois quêtes courtes dès le départ
         this.creativeUnlocks = [];
         this._creaT = 0;
         if (mode === 'creative') this.inv = Object.assign({}, LM.FLAT_KIT);   // 3.0 : kit de départ du Monde plat
@@ -284,6 +286,8 @@ LM.game = {
             if (!this.stats.life || typeof this.stats.life.t !== 'number') this.stats.life = { t: 0, kills: 0, ores: 0 };   // 2.3
             this.nightCount = num(d.nightCount, 0);
             LM.camp.load(this, d);          // 2.2 : clés absentes des anciennes sauvegardes → valeurs par défaut
+            LM.talents.load(this, d);       // 3.19 : talents permanents et éclats
+            LM.sidequests.load(this, d);    // 3.19 : quêtes courtes en cours
             LM.camp.backfill(this);         // le Mineraidex reprend les minerais déjà trouvés
             const max = this.maxHealth();
             this.health = num(d.health, max);
@@ -328,7 +332,7 @@ LM.game = {
             coins: this.coins, health: this.dead ? this.maxHealth() : this.health, healthLevel: this.healthLevel, hunger: Math.round((this.hunger ?? 20) * 10) / 10,
             backpack: this.backpack, pickaxe: this.pickaxe, inv: this.inv, mats: this.mats, armor: this.armor, weapons: this.weapons, ammo: this.ammo,
             quest: { i: this.questIndex, p: this.questProgress }, stats: Object.assign(this.stats, { lastSeen: Date.now() }), nightCount: this.nightCount,
-        }, LM.camp.serialize(this));
+        }, LM.camp.serialize(this), LM.talents.serialize(this), LM.sidequests.serialize(this));
     },
 
     saveGame() { if (this.started) LM.save.saveGame(this.mode, this._serialize()); },
@@ -528,7 +532,8 @@ LM.game = {
     // =========================================================
     // 2.2 : la Maison ajoute des PV max, l'Entrepôt des places dans le sac
     maxHealth() { return LM.MAX_HEALTH_UPGRADES[this.healthLevel].max + (this.mode === 'survival' ? LM.camp.healthBonus() + LM.missions.healthBonus() : 0); },
-    packCapacity() { return LM.BACKPACK[this.backpack].capacity + (this.mode === 'survival' ? LM.camp.packBonus() + LM.missions.bagBonus() : 0); },   // 2.8 : Cœur de golem, Sac du géant
+    packCapacity() { return LM.BACKPACK[this.backpack].capacity + (this.mode === 'survival' ? LM.camp.packBonus() + LM.missions.bagBonus() + LM.talents.packBonus() : 0); },   // 2.8 : Cœur de golem, Sac du géant ; 3.19 : talent Explorateur
+    refreshPack() { if (LM.ui && LM.ui.renderBag) LM.ui.renderBag(); },
     packUsed() { let n = 0; for (const k in this.inv) n += this.inv[k]; return n; },
     currentPickaxe() { return this.mode === 'creative' ? LM.PICKAXES[LM.PICKAXES.length - 1] : LM.missions.pick(LM.PICKAXES[this.pickaxe]); },   // 2.8 : Pioche céleste
     weaponDef() { return this.weapon ? LM.WEAPONS[this.weapon] : LM.FIST; },
@@ -762,7 +767,7 @@ LM.game = {
             return;
         }
         const boost = this.time < (this.boostUntil || 0) ? 1.5 : 1;   // bonus de minage (pub récompensée)
-        this.mining.progress += dt * pick.speed * boost * LM.camp.speedMul() / def.hard;   // + Forge, Laboratoire, Mineraidex 50 %
+        this.mining.progress += dt * pick.speed * boost * LM.camp.speedMul() * LM.talents.speedMul() / def.hard;   // + Forge, Laboratoire, Mineraidex, talent Mineur
         this.mining.soundT -= dt;
         if (this.mining.soundT <= 0) { this.mining.soundT = 0.22; LM.audio.play('dig'); }
         LM.ui.setMiningProgress(this.mining.progress);
@@ -836,6 +841,7 @@ LM.game = {
         if (LM.world.poisNear(hit.x, hit.z, 26).some(p => Math.hypot(p.x - hit.x, p.z - hit.z) < 26)) {
             const loot = this.rollChestLoot(3);
             this.stats.chests = (this.stats.chests || 0) + 1;
+            LM.sidequests.onChest();
             LM.rewards.offer({ kind: 'chest', title: LM.t('reward.chest'), coins: loot.coins, items: loot.items, placement: 'special_chest' });
             LM.progress.checkAchievements(this);
             this._saveSoon();
@@ -2434,7 +2440,8 @@ LM.game = {
             const ev = P.update(dt, { mx: mv.mx, mz: mv.mz, jump: LM.input.jump, down: LM.input.down });
             if (ev.step) LM.audio.play('step');
             if (ev.landedSpeed > LM.CFG.FALL_SAFE_SPEED && this.mode === 'survival') {
-                this.hurt(Math.max(1, Math.round((ev.landedSpeed - LM.CFG.FALL_SAFE_SPEED) * 0.55)), 'fall');
+                // 3.19 : le talent Explorateur amortit la chute
+                this.hurt(Math.max(1, Math.round((ev.landedSpeed - LM.CFG.FALL_SAFE_SPEED) * 0.55 * LM.talents.fallMul())), 'fall');
             }
             if (mv.mx || mv.mz) LM.ui.hideHint();
             this._updateTarget();
@@ -2502,6 +2509,7 @@ LM.game = {
         LM.npc.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         LM.fauna.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         LM.wonders.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
+        if (!paused) LM.sidequests.update(dt);
         this._lightsT -= dt;
         if (this._lightsT <= 0) { this._lightsT = 0.5; this._updateTorchLights(); }
         if (!paused) this._flickerTorches(dt);

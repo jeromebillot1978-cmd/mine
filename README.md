@@ -35,6 +35,43 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.19 — quêtes courtes et talents permanents
+
+Deux systèmes de progression, greffés sur ce qui existait déjà plutôt que posés à côté.
+
+### Arbre de progression — trois branches
+
+Un onglet **Talents** rejoint le panneau du camp. Les niveaux sont définitifs et sauvegardés.
+
+- **Mineur** (6 niveaux, éclats) — +7 % de vitesse de minage, +3,5 % de minerai double et
+  +0,12 de portée par niveau. Au maximum : la pioche mord 42 % plus vite.
+- **Explorateur** (6 niveaux, éclats) — +4,5 % de marche, +30 places de sac, −9 % de dégâts de
+  chute et +22 blocs de détection par niveau. Au maximum : marche +27 %, sac +180 places,
+  chutes deux fois moins dures.
+- **Camp** — les cinq bâtiments à dix niveaux qui existaient déjà (santé, vitesse de minage,
+  places de sac, remises en boutique, rayon de détection) ; l'arbre les résume et y renvoie.
+
+Les bonus se cumulent avec ceux du camp, des reliques et des missions : sac de 120 à 300 places
+en test, vitesse de minage × 1,42, dégâts de chute × 0,46.
+
+### Quêtes courtes — cinq familles
+
+Trois quêtes en cours en permanence, jamais deux de la même famille. Chacune rendue est aussitôt
+remplacée, et rapporte des pièces et des **Éclats**, la monnaie des talents.
+
+- **Récolte** — extraire 18 minerais, couper 14 bûches, casser 40 pierres, miner sous −20.
+- **Exploration** — s'éloigner à 140 blocs, descendre sous −24, trouver un lac, traverser 3 biomes.
+- **Découverte** — découvrir 2 lieux, ouvrir 2 coffres, trouver un lieu d'exception.
+- **Faune** — observer lapins, corbeaux, poissons, et apercevoir le cerf (rare, bien payé).
+- **Événements** — assister à une merveille, exploiter un filon affleurant.
+
+### Sauvegardes
+
+Deux clés s'ajoutent au bloc Survie, `talents` et `shards`, plus `sideq` pour les quêtes en cours.
+Une sauvegarde d'avant la 3.19 démarre simplement à zéro avec trois quêtes neuves : rien n'est
+perdu ni réécrit. Vérifié aussi sur données abîmées (niveau 99, éclats « abc », quête inconnue) :
+tout est borné sans casse.
+
 ## Nouveautés 3.18 — chaque partie a sa surprise
 
 Première moitié du chantier « rétention » : les événements, les lieux d'exception et le signal

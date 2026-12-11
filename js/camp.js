@@ -135,6 +135,7 @@ LM.camp = {
 
     // Appelé quand un bloc est cassé (mode Survival) — renvoie le minerai bonus éventuel
     onBreak(def, y) {
+        LM.sidequests && LM.sidequests.onBreak(def);   // 3.19 : quêtes de récolte
         const g = LM.game;
         let bonus = null;
         if (def.ore) {

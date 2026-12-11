@@ -886,3 +886,30 @@ body.tuto #play-bonus { top: calc(var(--gap) + var(--safe-t) + 118px); }
     .card { min-height: 78px; }
     .card-title { font-size: 11px; }
 }
+
+/* 3.19 — Arbre de progression et quêtes courtes */
+.tal-head { margin-bottom: 10px; }
+.tal-shards {
+    display: inline-block; padding: 5px 12px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--line-strong);
+    color: var(--gold); font-weight: 700; margin-bottom: 6px;
+}
+.tal-sub { margin: 16px 0 8px; color: var(--gold); font-size: 15px; }
+.sq-row {
+    display: grid; grid-template-columns: 1fr 90px auto auto; gap: 10px; align-items: center;
+    padding: 9px 11px; margin-bottom: 7px; border-radius: var(--radius-sm);
+    background: var(--card); border: 1px solid var(--line);
+}
+.sq-txt { font-size: 14px; }
+.sq-fam {
+    display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--line); font-size: 11px; opacity: .85;
+}
+.sq-bar { height: 7px; border-radius: 99px; background: var(--surface); overflow: hidden; border: 1px solid var(--line); }
+.sq-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--copper), var(--gold)); }
+.sq-num { font-size: 12px; opacity: .8; white-space: nowrap; }
+.sq-rew { font-size: 12px; color: var(--gold); white-space: nowrap; }
+@media (max-width: 560px) {
+    .sq-row { grid-template-columns: 1fr auto; row-gap: 6px; }
+    .sq-bar { grid-column: 1 / -1; }
+}

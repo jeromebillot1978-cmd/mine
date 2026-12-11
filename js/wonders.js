@@ -135,7 +135,7 @@ LM.wonders = (function () {
                 this._rares = LM.world.allPois().filter(p => p.type === 'mine' || p.type === 'altar' || p.type === 'meteor');
                 this._seen = this._seen || new Set();
             }
-            let best = null, bd = 150;
+            let best = null, bd = 150 + LM.talents.beamBonus();
             for (const p of this._rares) {
                 const k = p.x + ',' + p.z;
                 const d = Math.hypot(p.x - P.x, p.z - P.z);
@@ -156,7 +156,7 @@ LM.wonders = (function () {
             m.t -= dt;
             if (m.t <= 0) { LM.game._wonderMark = null; this.beam.visible = false; this.beamLight.intensity = 0; return; }
             const d = Math.hypot(m.x - P.x, m.z - P.z);
-            if (d > 170) { this.beam.visible = false; this.beamLight.intensity = 0; return; }
+            if (d > 170 + LM.talents.beamBonus()) { this.beam.visible = false; this.beamLight.intensity = 0; return; }
             const proche = Math.max(0, Math.min(1, (d - 7) / 16));          // invisible une fois sur place
             const loin = Math.max(0, Math.min(1, (170 - d) / 60));
             this.beam.visible = true;
@@ -184,6 +184,7 @@ LM.wonders = (function () {
             if (e.key === 'brightnight') LM.game._wonderNight = 1;
             if (e.key === 'calm') LM.game.weather = 'clear';
             LM.ui.toast(LM.t('wonder.' + e.key), 'gold');
+            LM.sidequests && LM.sidequests.onWonder(e.key);
         },
 
         _stop(ctx) {

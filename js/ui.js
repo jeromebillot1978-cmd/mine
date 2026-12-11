@@ -608,6 +608,73 @@ LM.ui = {
         }
         return '';
     },
+    // 3.19 — Arbre de progression : trois branches, et les quêtes courtes en cours.
+    // Le camp est déjà une branche à part entière (cinq bâtiments, dix niveaux) :
+    // l'arbre la montre et renvoie vers son onglet plutôt que de la dupliquer.
+    _renderTalents(box, el) {
+        const g = LM.game;
+        const head = el('div', 'tal-head');
+        head.appendChild(el('div', 'tal-shards', LM.t('talent.shards', { n: LM.talents.shards() })));
+        head.appendChild(el('p', 'camp-intro', LM.t('talent.intro')));
+        box.appendChild(head);
+
+        // --- les deux branches à éclats ---
+        for (const k of ['miner', 'explorer']) {
+            const L = LM.talents.level(k), max = L >= LM.TALENT_MAX, c = LM.talents.cost(k);
+            const ok = c !== null && LM.talents.shards() >= c;
+            const card = el('div', 'bld' + (max ? ' maxed' : ok ? ' ready' : ''));
+            const ico = el('img', 'bld-ico');
+            ico.src = LM.tex.icon(LM.TALENTS[k].icon); ico.alt = '';
+            const info = el('div');
+            const name = el('div', 'bld-name', LM.t('talent.' + k));
+            name.appendChild(el('span', 'bld-lvl', L ? LM.t('camp.level', { n: L }) : LM.t('talent.lvl0')));
+            const pips = el('div', 'bld-pips');
+            for (let i = 1; i <= LM.TALENT_MAX; i++) pips.appendChild(el('i', i <= L ? 'on' : ''));
+            info.append(name, pips);
+            info.appendChild(el('div', 'bld-desc', LM.t('talent.' + k + '.desc')));
+            const fx = el('div', 'bld-fx');
+            fx.appendChild(el('div', '', LM.t('camp.now', { fx: L ? LM.talents.describe(k, L) : LM.t('talent.none') })));
+            if (!max) fx.appendChild(el('div', 'next', LM.t('camp.next', { fx: LM.talents.describe(k, L + 1) })));
+            info.appendChild(fx);
+            const btn = el('button', 'btn small' + (ok ? ' primary' : ''),
+                max ? LM.t('camp.max') : LM.t('talent.buy', { n: c }));
+            btn.disabled = !ok;
+            btn.addEventListener('click', () => { if (LM.talents.upgrade(k)) this.renderCamp(); });
+            card.append(ico, info, btn);
+            box.appendChild(card);
+        }
+
+        // --- la branche Camp, résumée ---
+        let niv = 0;
+        for (const b of LM.BUILDING_KEYS) niv += LM.camp.level(b);
+        const camp = el('div', 'bld');
+        const cico = el('img', 'bld-ico'); cico.src = LM.tex.icon('planks'); cico.alt = '';
+        const cinfo = el('div');
+        const cname = el('div', 'bld-name', LM.t('talent.camp'));
+        cname.appendChild(el('span', 'bld-lvl', LM.t('talent.campLvl', { n: niv, max: LM.BUILDING_KEYS.length * LM.CAMP_MAX })));
+        cinfo.append(cname, el('div', 'bld-desc', LM.t('talent.camp.desc')));
+        const cbtn = el('button', 'btn small', LM.t('talent.open'));
+        cbtn.addEventListener('click', () => { this._campTab = 'camp'; this.renderCamp(); });
+        camp.append(cico, cinfo, cbtn);
+        box.appendChild(camp);
+
+        // --- quêtes courtes en cours ---
+        box.appendChild(el('h3', 'tal-sub', LM.t('sideq.title')));
+        for (const q of LM.sidequests.list()) {
+            const d = LM.sidequests.def(q.id);
+            const row = el('div', 'sq-row');
+            const t = el('div', 'sq-txt', LM.t('sideq.' + d.id));
+            t.appendChild(el('span', 'sq-fam', LM.t('sideq.fam.' + d.fam)));
+            const bar = el('div', 'sq-bar');
+            const fillEl = el('i'); fillEl.style.width = Math.round(q.p / d.goal * 100) + '%';
+            bar.appendChild(fillEl);
+            row.append(t, bar,
+                el('div', 'sq-num', q.p + ' / ' + d.goal),
+                el('div', 'sq-rew', LM.t('sideq.reward', { c: d.coins, s: d.shards })));
+            box.appendChild(row);
+        }
+    },
+
     renderCamp() {
         const g = LM.game, box = this.$('camp-content');
         if (!box || !g.buildings) return;
@@ -616,6 +683,7 @@ LM.ui = {
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
         if (this._campTab === 'dex') return this._renderDex(box, el);
         if (this._campTab === 'missions') return this._renderMissions(box, el);
+        if (this._campTab === 'talents') return this._renderTalents(box, el);
         box.appendChild(el('p', 'camp-intro', LM.t('camp.intro')));
         for (const k of LM.BUILDING_KEYS) {
             const L = LM.camp.level(k), max = L >= LM.CAMP_MAX;

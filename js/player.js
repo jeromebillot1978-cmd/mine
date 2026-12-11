@@ -84,7 +84,8 @@ LM.player = {
         let wz = -cos * input.mz - sin * input.mx;
         const len = Math.hypot(wx, wz);
         if (len > 1) { wx /= len; wz /= len; }
-        const speed = this.flying ? this.flySpeed : this.walkSpeed;
+        // 3.19 : le talent Explorateur rend la marche plus vive (le vol n'est pas concerné)
+        const speed = this.flying ? this.flySpeed : this.walkSpeed * (LM.talents ? LM.talents.moveMul() : 1);
         const accel = this.flying ? 12 : (this.onGround ? 18 : 6);
         this.vel.x += (wx * speed - this.vel.x) * Math.min(1, accel * dt);
         this.vel.z += (wz * speed - this.vel.z) * Math.min(1, accel * dt);

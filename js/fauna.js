@@ -173,7 +173,7 @@ LM.fauna = (function () {
                 }
                 a.live = true; a.t = Math.random() * 6; a.face = Math.random() * 6.283;
                 a.tx = a.x; a.tz = a.z; a.flee = 0; a.hop = Math.random() * 6; a.fly = 0;
-                a.state = 'idle'; a.hold = 1 + Math.random() * 3;
+                a.state = 'idle'; a.hold = 1 + Math.random() * 3; a.vu = false;
                 return true;
             }
             return false;
@@ -202,6 +202,8 @@ LM.fauna = (function () {
                     }
                     const d = Math.hypot(a.x - P.x, a.z - P.z);
                     if (d > 78) { a.live = false; continue; }           // trop loin : la place est rendue au pool
+                    // 3.19 — Observation : croiser une bête de près fait avancer les quêtes de faune
+                    if (d < 13 && !a.vu) { a.vu = true; LM.sidequests && LM.sidequests.onAnimal(kind); }
                     // Loin du joueur, on n'anime qu'une image sur trois : personne ne le voit,
                     // et le coût de la faune lointaine tombe des deux tiers.
                     if (d > 45) {
