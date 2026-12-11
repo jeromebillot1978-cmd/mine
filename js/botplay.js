@@ -38,7 +38,8 @@ LM.bot = {
         this.t = 0;
         this.goal = ''; this.decision = '';
         this.target = null;
-        this.mineT = 0; this.stuckT = 0; this.last = null; this.boredom = 0;
+        this.mineT = 0; this.stuckN = 0; this.sideT = 0; this.lastPos = null; this.banned = new Map();
+        this.boredom = 0; this.harvestUntil = 0; this.anchor = null; this.anchorT = 0;
         this.session = {
             start: performance.now(), mined0: this._mined(), coins0: LM.game.coins,
             quests0: (LM.game.sideq && LM.game.sideq.done) || 0,
@@ -77,6 +78,7 @@ LM.bot = {
         this.t += dt;
         this._think(dt);
         this._act(dt);
+        this._unstick(dt);
         this._spend();
         this._camera(dt);
         this._refresh(dt);
@@ -148,7 +150,8 @@ LM.bot = {
         const W = LM.world, P = LM.player.pos, R = this.PERCEPT;
         // Un joueur ne démonte pas son propre camp, et ne passe pas la partie
         // sur le même tas de cailloux : au bout d'un moment il va voir ailleurs.
-        if (this.boredom > 14) return null;
+        if (this.t < (this.harvestUntil || 0)) return null;    // il vient de passer un long moment à creuser
+        if (this.boredom > 14) { this.harvestUntil = this.t + 35; this.boredom = 0; return null; }
         const B = W.base;
         const prefOre = this.profile !== 'explorer';
         let best = null, bestScore = -1;
@@ -165,6 +168,7 @@ LM.bot = {
                 const k = def.key;
                 let v = 0;
                 if (B && Math.hypot(x - B.x, z - B.z) < 16) continue;      // on ne touche pas au camp
+                if (this._isBanned(x, y, z)) continue;                     // bloc déjà jugé inatteignable
                 if (k.endsWith('_ore')) v = prefOre ? 10 : 6;
                 else if (k === 'oak_wood') v = 3.5;
                 else continue;                                             // ni terre ni pierre : ça n'intéresse personne
@@ -268,32 +272,91 @@ LM.bot = {
             const dy = (T.mine.y + 0.5) - (P.y + 1.5);
             const wantPitch = Math.atan2(dy, Math.max(0.4, dist));
             LM.player.pitch += Math.max(-2.5 * dt, Math.min(2.5 * dt, wantPitch - LM.player.pitch));
-            if (dist > T.near) this._walk(1);
+            if (dist > T.near) this._walk(1, dt);
             else if (Math.abs(diff) < 0.3) {
                 I.touchPrimary = true;
+                if (!LM.world.get(T.mine.x, T.mine.y, T.mine.z)) { this.target = null; this.mineT = 0; return; }
                 this.mineT += dt;
-                if (this.mineT > 6) { this.target = null; this.mineT = 0; }   // bloc impossible : on passe
+                // si rien ne se casse au bout de quatre secondes, c'est qu'on ne l'atteint pas
+                if (this.mineT > 4) { this._ban(T.mine); this.target = null; this.mineT = 0; }
             }
             return;
         }
         LM.player.pitch += (0 - LM.player.pitch) * Math.min(1, dt * 2);
-        if (dist > (T.near || 3)) this._walk(Math.abs(diff) > 1.2 ? 0.4 : 1);
+        if (dist > (T.near || 3)) this._walk(Math.abs(diff) > 1.2 ? 0.4 : 1, dt);
         else this.target = null;
     },
 
-    _walk(k) {
+    _walk(k, dt) {
         const I = LM.input, P = LM.player;
+        // Contournement en cours : on longe l'obstacle au lieu de pousser dedans
+        if (this.sideT > 0) {
+            this.sideT -= dt;
+            I.joy.x = this.sideDir;
+            I.joy.y = 0.45;
+            I.touchJump = true;
+            return;
+        }
         I.joy.y = k;                                     // avancer, par le même joystick que le joueur
-        // obstacle : on saute, comme un joueur le ferait
+        // obstacle devant : on saute, comme un joueur le ferait
         const f = { x: P.pos.x - Math.sin(P.yaw) * 0.9, z: P.pos.z - Math.cos(P.yaw) * 0.9 };
-        const solide = LM.world.isSolid(Math.floor(f.x), Math.floor(P.pos.y), Math.floor(f.z));
-        if (solide) I.touchJump = true;
-        // coincé : on change de cap plutôt que de s'acharner
-        if (this.last && Math.hypot(P.pos.x - this.last.x, P.pos.z - this.last.z) < 0.05) {
-            this.stuckT += 0.016;
-            if (this.stuckT > 1.6) { this.stuckT = 0; this.target = null; P.yaw += 1.2 + Math.random(); }
-        } else this.stuckT = 0;
-        this.last = { x: P.pos.x, z: P.pos.z };
+        if (LM.world.isSolid(Math.floor(f.x), Math.floor(P.pos.y), Math.floor(f.z))) I.touchJump = true;
+    },
+
+    // Blocage : on compare la position toutes les 1,5 s. Un personnage qui sautille
+    // contre un tronc avance de quelques centimètres : ce n'est pas « bouger ».
+    _unstick(dt) {
+        const P = LM.player.pos;
+        // Plafond absolu : quoi qu'il fasse, même en creusant, le bot ne reste pas
+        // quarante secondes dans le même carré de cinq blocs.
+        if (!this.anchor || Math.hypot(P.x - this.anchor.x, P.z - this.anchor.z) > 5) {
+            this.anchor = { x: P.x, z: P.z }; this.anchorT = 0;
+        } else {
+            this.anchorT += dt;
+            if (this.anchorT > 40) {
+                this.anchorT = 0;
+                this.harvestUntil = this.t + 35;
+                if (this.target && this.target.mine) this._ban(this.target.mine);
+                this.target = null;
+                this.boredom = 0;
+                this._wander();
+                this.decision = LM.t('bot.d.explore');
+                return;
+            }
+        }
+        this.chkT = (this.chkT || 0) - dt;
+        if (this.chkT > 0) return;
+        this.chkT = 1.5;
+        if (this.lastPos) {
+            const bouge = Math.hypot(P.x - this.lastPos.x, P.z - this.lastPos.z);
+            const creuse = LM.game.mining && LM.game.mining.key !== null;
+            if (bouge < 0.8 && !creuse) {
+                this.stuckN = (this.stuckN || 0) + 1;
+                // première fois : on longe l'obstacle ; ensuite : on abandonne la cible
+                this.sideDir = Math.random() < 0.5 ? -1 : 1;
+                this.sideT = 1.1;
+                if (this.stuckN >= 2) {
+                    if (this.target && this.target.mine) this._ban(this.target.mine);
+                    this.target = null;
+                    LM.player.yaw += (Math.random() < 0.5 ? -1 : 1) * (1.4 + Math.random());
+                    this.stuckN = 0;
+                }
+            } else this.stuckN = 0;
+        }
+        this.lastPos = { x: P.x, z: P.z };
+    },
+
+    // Bloc mis de côté : on n'y revient pas avant une minute
+    _ban(b) {
+        this.banned = this.banned || new Map();
+        this.banned.set(b.x + ',' + b.y + ',' + b.z, this.t + 60);
+    },
+    _isBanned(x, y, z) {
+        if (!this.banned) return false;
+        const k = x + ',' + y + ',' + z, e = this.banned.get(k);
+        if (e === undefined) return false;
+        if (e < this.t) { this.banned.delete(k); return false; }
+        return true;
     },
 
     _goCamp() {

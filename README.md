@@ -35,6 +35,24 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Correctif 3.21.1 — le bot ne reste plus coincé
+
+Trois causes se cumulaient, toutes corrigées.
+
+- **Détection de blocage trop sensible.** Elle comparait la position d'une image à l'autre : un
+  personnage qui sautille contre un tronc avance de quelques centimètres, ce qui remettait le
+  compteur à zéro en permanence. La comparaison se fait maintenant sur une fenêtre d'une seconde
+  et demie, et le bot longe d'abord l'obstacle avant d'abandonner sa cible.
+- **La lassitude oscillait au seuil.** Après quinze décisions de récolte, le bot laissait tomber
+  une seule fois, puis repartait miner au même endroit. C'est désormais une vraie pause de
+  trente-cinq secondes sans récolte.
+- **Aucun plafond de temps sur place.** Le bot pouvait creuser indéfiniment dans le même carré.
+  Il quitte maintenant la zone au bout de quarante secondes, quoi qu'il fasse, et met de côté
+  pendant une minute un bloc qu'il n'arrive pas à casser.
+
+Mesuré sur deux minutes en ×4 : plus long arrêt ramené de 102 s à 22 s, distance parcourue de
+71 à 456 blocs.
+
 ## Nouveautés 3.21 — Mode Observateur IA
 
 Un joueur artificiel que l'on peut lancer depuis les Réglages, pour observer et équilibrer.
