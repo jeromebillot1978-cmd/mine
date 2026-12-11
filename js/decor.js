@@ -241,17 +241,39 @@ LM.decor = (function () {
             const wg = new THREE.BufferGeometry();
             wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this._maxWater * 4 * 3), 3).setUsage(THREE.DynamicDrawUsage));
             wg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this._maxWater * 4 * 3).fill(0).map((v, i) => (i % 3 === 1 ? 1 : 0)), 3));
+            // 3.17 : profondeur sous chaque sommet — l'eau peu profonde est claire, le large est sombre
+            wg.setAttribute('aDepth', new THREE.BufferAttribute(new Float32Array(this._maxWater * 4), 1).setUsage(THREE.DynamicDrawUsage));
             const wi = new Uint32Array(this._maxWater * 6);
             for (let q = 0; q < this._maxWater; q++) { const b = q * 4; wi.set([b, b + 2, b + 1, b, b + 3, b + 2], q * 6); }
             wg.setIndex(new THREE.BufferAttribute(wi, 1));
             wg.setDrawRange(0, 0);
-            const wm = new THREE.MeshLambertMaterial({ color: 0x3b8fd8, transparent: true, opacity: 0.68, depthWrite: false, emissive: 0x0a2440 });
+            // Le ciel est injecté chaque image : l'eau prend la couleur du moment (aube, midi, nuit)
+            const uSky = { value: new THREE.Color(0x9fd0ff) };
+            this._uSky = uSky;
+            const wm = new THREE.MeshLambertMaterial({ color: 0x3b8fd8, transparent: true, opacity: 0.82, depthWrite: false, emissive: 0x0a2440 });
             wm.onBeforeCompile = (sh) => {
                 sh.uniforms.uTime = uTime;
-                sh.vertexShader = 'uniform float uTime;\nvarying vec2 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-                    '#include <begin_vertex>\nvWp = position.xz;\ntransformed.y += sin(uTime * 1.4 + position.x * 0.7 + position.z * 0.45) * 0.045;');
-                sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vWp;\n' + sh.fragmentShader.replace('#include <fog_fragment>',
-                    'float rip = sin(vWp.x * 2.1 + uTime * 1.8) * sin(vWp.y * 1.7 - uTime * 1.3);\ngl_FragColor.rgb += vec3(0.10, 0.14, 0.18) * smoothstep(0.55, 1.0, rip);\n#include <fog_fragment>');
+                sh.uniforms.uSky = uSky;
+                sh.vertexShader = 'uniform float uTime;\nattribute float aDepth;\nvarying vec2 vWp;\nvarying float vD;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+                    // La vague ne descend JAMAIS sous le niveau du quad : sinon elle passait sous
+                    // le sable et laissait des bandes de fond nu (c'était le « trou » dans les lacs).
+                    '#include <begin_vertex>\nvWp = position.xz;\nvD = aDepth;\n'
+                    + 'float w1 = sin(uTime * 1.4 + position.x * 0.7 + position.z * 0.45);\n'
+                    + 'float w2 = sin(uTime * 0.9 - position.x * 0.33 + position.z * 0.61);\n'
+                    + 'transformed.y += (w1 * 0.55 + w2 * 0.45 + 1.0) * 0.035;');
+                sh.fragmentShader = 'uniform float uTime;\nuniform vec3 uSky;\nvarying vec2 vWp;\nvarying float vD;\n' + sh.fragmentShader.replace('#include <fog_fragment>',
+                    // profondeur : du turquoise des bords au bleu profond du large
+                      'float dp = clamp(vD * 0.55, 0.0, 1.0);\n'
+                    + 'gl_FragColor.rgb = mix(gl_FragColor.rgb * 1.22 + vec3(0.02, 0.07, 0.06), gl_FragColor.rgb * 0.7, dp);\n'
+                    // reflet du ciel, plus marqué là où c'est peu profond
+                    + 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uSky, 0.3 - dp * 0.12);\n'
+                    // ondulations croisées + éclat lumineux qui glisse sur l\'eau
+                    + 'float rip = sin(vWp.x * 2.1 + uTime * 1.8) * sin(vWp.y * 1.7 - uTime * 1.3);\n'
+                    + 'gl_FragColor.rgb += vec3(0.10, 0.14, 0.18) * smoothstep(0.55, 1.0, rip);\n'
+                    + 'float gl = sin(vWp.x * 0.42 + vWp.y * 0.31 + uTime * 0.6);\n'
+                    + 'gl_FragColor.rgb += uSky * 0.22 * smoothstep(0.86, 1.0, gl);\n'
+                    + 'gl_FragColor.a = mix(0.58, 0.92, dp);\n'
+                    + '#include <fog_fragment>');
             };
             wm.customProgramCacheKey = () => 'water-anim';
             M.water = new THREE.Mesh(wg, wm);
@@ -337,6 +359,7 @@ LM.decor = (function () {
             const yTop = Math.min(C.Y_MAX - 1, ch.yHi);
             const surfaces = new Set([ID.grass, ID.sand, ID.snow, ID.stone, ID.basalt, ID.dirt, ID.lava]);
             const nz = W.mode === 'creative' ? 0 : CS;     // 3.0 : Monde plat sans décor (herbes, arbres, rochers)
+            const WTOP = 6 + W.heightOffset;               // 3.17 : niveau unique de toutes les eaux
             for (let lz = 0; lz < nz; lz++) for (let lx = 0; lx < CS; lx++) {
                 const x = bx + lx, z = bz + lz;
                 let y = yTop, id = 0;
@@ -385,7 +408,17 @@ LM.decor = (function () {
                 const biome = W.getBiome(x, z);
                 if (id === ID.sand) {
                     const raw = top - 1 - W.heightOffset;
-                    if (W.isWater(x, z, raw)) { out.water.push(x, top + 0.02, z); continue; }
+                    if (W.isWater(x, z, raw)) {
+                        // 3.17 — Un lac a UNE surface, pas une marche par colonne : toutes les nappes
+                        // d'un monde sont au même niveau, et le fond passe dessous. Rien n'est posé
+                        // là où le terrain dépasse ce niveau : ce sont les berges et les îlots.
+                        if (top <= WTOP) {
+                            const rr = W.fbm(x * 0.015, z * 0.015, S + 777, 3);
+                            const dep = Math.max(0, Math.min(3.5, Math.max((0.32 - rr) * 9, 5 - raw)));
+                            out.water.push(x, WTOP + 0.12, z, dep);
+                        }
+                        continue;
+                    }
                     if (biome === 'desert') {
                         if (r < 0.025 && !nearCamp) out.rocks.push(ox, top - 0.1, oz, rot, 0.35 + r2 * 0.7, 0.86, 0.74, 0.42);   // pierres jaunes
                         else if (r < 0.045) out.plants.push(ox, top, oz, rot, 0.7 + r2 * 0.6, T.deadBush);
@@ -402,10 +435,14 @@ LM.decor = (function () {
                 if (id !== ID.grass) continue;
                 // Herbe : densité selon le biome
                 const forest = biome === 'forest', plains = biome === 'plains';
-                const pGrass = forest ? 0.34 : plains ? 0.22 : 0.13;
-                const pFlower = plains ? 0.09 : forest ? 0.025 : 0.03;
+                // 3.17 — Le camp est un lieu piétiné : l'herbe y est deux fois moins dense et plus
+                // rase, sinon elle cache les habitants, les animaux et les objets du quotidien.
+                const tondu = survival && W.base
+                    && (x - W.base.x) * (x - W.base.x) + (z - W.base.z) * (z - W.base.z) < 18 * 18;
+                const pGrass = (forest ? 0.34 : plains ? 0.22 : 0.13) * (tondu ? 0.4 : 1);
+                const pFlower = (plains ? 0.09 : forest ? 0.025 : 0.03) * (tondu ? 0.6 : 1);
                 let acc = pGrass;
-                if (r < acc) { out.plants.push(ox, top, oz, rot, 0.75 + r2 * 0.55, r2 < 0.55 ? T.tallGrass : T.grass); continue; }
+                if (r < acc) { out.plants.push(ox, top, oz, rot, (0.75 + r2 * 0.55) * (tondu ? 0.6 : 1), tondu || r2 >= 0.55 ? T.grass : T.tallGrass); continue; }
                 acc += pFlower;
                 if (r < acc) { out.plants.push(ox, top, oz, rot, 0.6 + r2 * 0.3, [T.red, T.yellow, T.blue, T.white][Math.floor(h2(x, z, S + 9105) * 4)]); continue; }
                 acc += forest ? 0.05 : 0;
@@ -413,6 +450,19 @@ LM.decor = (function () {
                 acc += forest ? 0.022 : 0.006;
                 if (r < acc) { out.plants.push(ox, top, oz, rot, 0.45 + r2 * 0.3, r2 < 0.4 ? T.mushRed : T.mushBrown); continue; }
                 if (nearCamp) continue;
+                // 3.17 — Berges : roseaux et galets là où la terre touche l'eau, pour que la
+                // transition ne soit plus une arête nette entre herbe et nappe bleue.
+                if (top - 1 - W.heightOffset < 9 && !zone && !tondu) {
+                    let bord = false;
+                    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) {
+                        const hh = W.terrainHeight(x + dx, z + dz);
+                        if (W.isWater(x + dx, z + dz, hh)) { bord = true; break; }
+                    }
+                    if (bord) {
+                        if (r < 0.3) { out.plants.push(ox, top, oz, rot, 1.05 + r2 * 0.7, T.tallGrass); continue; }
+                        if (r < 0.42) { out.rocks.push(ox, top, oz, rot, 0.3 + r2 * 0.35, 0.42, 0.42, 0.4); continue; }
+                    }
+                }
                 acc += forest ? 0.03 : 0.012;
                 if (r < acc) { const g = 0.6 + r2 * 0.35; out.bushes.push(ox, top - 0.05, oz, rot, 0.7 + r2 * 0.7, 0.22 * g, 0.55 * g, 0.18 * g); continue; }
                 acc += forest ? 0.016 : plains ? 0.004 : 0.002;
@@ -447,6 +497,20 @@ LM.decor = (function () {
                     : p.kind === 'crate' ? out.wreckB : p.kind === 'logs' ? out.wreckD : out.signs;
                 dest.push(p.x, y, p.z, p.rot, 1);
             }
+            // 3.17 — Les colonnes d'eau d'une même ligne sont fusionnées en bandes. Un grand lac
+            // passe ainsi de plusieurs milliers de quads à quelques centaines : il reste entièrement
+            // rempli jusqu'au bord du rendu, au lieu d'être tronqué par le plafond de quads.
+            const w = out.water, fus = [];
+            for (let k = 0; k < w.length; k += 4) {
+                const n = fus.length;
+                if (n && fus[n - 5] + fus[n - 1] === w[k] && fus[n - 3] === w[k + 2]) {
+                    fus[n - 1] += 1;                                   // la bande s'allonge d'un bloc
+                    fus[n - 2] = Math.max(fus[n - 2], w[k + 3]);       // on garde la plus grande profondeur
+                } else {
+                    fus.push(w[k], w[k + 1], w[k + 2], w[k + 3], 1);
+                }
+            }
+            out.water = fus;
             ch.decor = out;
             ch.emit = { lava, vents, crys };
         },
@@ -543,6 +607,7 @@ LM.decor = (function () {
             const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0, wreckB: 0, wreckC: 0, wreckD: 0, branches: 0 };
             let wq = 0;
             const wpos = M.water.geometry.attributes.position.array;
+            const wdep = M.water.geometry.attributes.aDepth.array;
             const tile = M.plants.geometry.attributes.aTile.array;
             const em = this._emitters; em.lava.length = 0; em.vents.length = 0; em.crystals.length = 0;
             // Pose inclinée : même rôle que put, mais l'objet peut pencher (arbres, branches)
@@ -640,23 +705,35 @@ LM.decor = (function () {
                 for (const key of ['wrecks', 'wreckB', 'wreckC', 'wreckD']) {
                     solid(D[key], M[key], key, 5, (a, k) => put(M[key], key, a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 }
-                A = D.water;
-                for (let k = 0; k < A.length && wq < this._maxWater; k += 3) {
-                    const ex = A[k] + 0.5 - px, ez = A[k + 2] + 0.5 - pz;
-                    if (ex * ex + ez * ez > R2 * 1.4) continue;
-                    const x = A[k], y = A[k + 1], z = A[k + 2], o = wq * 12;
-                    wpos[o] = x; wpos[o + 1] = y; wpos[o + 2] = z;
-                    wpos[o + 3] = x + 1; wpos[o + 4] = y; wpos[o + 5] = z;
-                    wpos[o + 6] = x + 1; wpos[o + 7] = y; wpos[o + 8] = z + 1;
-                    wpos[o + 9] = x; wpos[o + 10] = y; wpos[o + 11] = z + 1;
-                    wq++;
-                }
                 if (ch.emit) {
                     const ex = ch.cx * CS + 8 - px, ez = ch.cz * CS + 8 - pz;
                     if (ex * ex + ez * ez < 40 * 40) {
                         for (const v of ch.emit.lava) em.lava.push(v);
                         for (const v of ch.emit.vents) em.vents.push(v);
                         for (const v of ch.emit.crys) em.crystals.push(v);
+                    }
+                }
+            }
+            // 3.17 — Passe de l'eau : elle a sa propre portée. Le décor s'arrête à 40-64 blocs
+            // (densité des herbes et des cailloux), mais un lac doit rester rempli jusqu'au bout
+            // du terrain visible, sinon on voit son fond de sable au loin.
+            const WR = LM.world.renderDistance + CS, WR2 = WR * WR, wcr = Math.ceil(WR / CS) + 1;
+            for (let dz = -wcr; dz <= wcr && wq < this._maxWater; dz++) {
+                for (let dx = -wcr; dx <= wcr && wq < this._maxWater; dx++) {
+                    const ch = LM.world.chunks.get((pcx + dx) + ',' + (pcz + dz));
+                    if (!ch || !ch.decor) continue;
+                    const A = ch.decor.water;
+                    for (let k = 0; k < A.length && wq < this._maxWater; k += 5) {
+                        const wd = A[k + 4];
+                        const ex = A[k] + wd * 0.5 - px, ez = A[k + 2] + 0.5 - pz;
+                        if (ex * ex + ez * ez > WR2) continue;
+                        const x = A[k], y = A[k + 1], z = A[k + 2], o = wq * 12, od = wq * 4;
+                        wpos[o] = x; wpos[o + 1] = y; wpos[o + 2] = z;
+                        wpos[o + 3] = x + wd; wpos[o + 4] = y; wpos[o + 5] = z;
+                        wpos[o + 6] = x + wd; wpos[o + 7] = y; wpos[o + 8] = z + 1;
+                        wpos[o + 9] = x; wpos[o + 10] = y; wpos[o + 11] = z + 1;
+                        wdep[od] = wdep[od + 1] = wdep[od + 2] = wdep[od + 3] = A[k + 3];
+                        wq++;
                     }
                 }
             }
@@ -668,6 +745,7 @@ LM.decor = (function () {
             }
             M.plants.geometry.attributes.aTile.needsUpdate = true;
             M.water.geometry.attributes.position.needsUpdate = true;
+            M.water.geometry.attributes.aDepth.needsUpdate = true;
             M.water.geometry.setDrawRange(0, wq * 6);
         },
 
@@ -742,7 +820,7 @@ LM.decor = (function () {
             const shapes = this._hzShapes();
             this._hz = shapes.map((parts) => {
                 const m = new THREE.InstancedMesh(tiltedBoxes(parts),
-                    new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: 0x4a4038, emissiveIntensity: 0.3 }), 18);
+                    new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: 0x6b5e52, emissiveIntensity: 0.62 }), 18);
                 m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
                 m.frustumCulled = false;
                 m.count = 0;
@@ -1006,13 +1084,45 @@ LM.decor = (function () {
             c.t += dt;
             for (const cl of c.cloth) cl.rotation.x = Math.sin(c.t * 1.1 + cl.userData.sway) * 0.16;
             const W = LM.world;
+            // 3.17 — Si le marchand jette du grain, les poules accourent et picorent sur place
+            const grain = LM.npc && LM.npc.feeding;
             for (const h of c.hens) {
-                h.a += dt * h.sp;
-                const x = h.cx + Math.cos(h.a) * h.r, z = h.cz + Math.sin(h.a) * h.r;
+                h.st = (h.st || 0) - dt;
+                if (h.st <= 0) {                                  // changement d'occupation
+                    h.st = 2 + Math.random() * 5;
+                    h.act = grain ? 'grain' : ['marche', 'picore', 'gratte', 'marche'][Math.floor(Math.random() * 4)];
+                }
+                if (grain) h.act = 'grain';
+                else if (h.act === 'grain') { h.act = 'marche'; h.st = 1 + Math.random() * 3; }   // le grain est fini
+                let x, z;
+                if (h.act === 'grain') {
+                    // elle se rapproche du grain, puis picore vite
+                    const dx = grain.x - (h.px === undefined ? h.cx : h.px), dz = grain.z - (h.pz === undefined ? h.cz : h.pz);
+                    const d = Math.hypot(dx, dz) || 1;
+                    const sp = d > 1.2 ? 1.4 : 0;
+                    h.px = (h.px === undefined ? h.cx : h.px) + dx / d * sp * dt;
+                    h.pz = (h.pz === undefined ? h.cz : h.pz) + dz / d * sp * dt;
+                    x = h.px; z = h.pz;
+                    h.g.rotation.y = Math.atan2(dx, dz);
+                    h.g.children[2].rotation.z = Math.abs(Math.sin(c.t * 9 + h.a)) * 0.9;
+                } else if (h.act === 'marche') {
+                    h.a += dt * h.sp;
+                    x = h.px = h.cx + Math.cos(h.a) * h.r; z = h.pz = h.cz + Math.sin(h.a) * h.r;
+                    h.g.rotation.y = -h.a - 1.57;
+                    h.g.children[2].rotation.z = Math.sin(c.t * 3 + h.a) * 0.25;
+                } else {
+                    x = h.px === undefined ? h.cx + Math.cos(h.a) * h.r : h.px;
+                    z = h.pz === undefined ? h.cz + Math.sin(h.a) * h.r : h.pz;
+                    if (h.act === 'picore') h.g.children[2].rotation.z = Math.abs(Math.sin(c.t * 7)) * 0.85;
+                    else {                                        // elle gratte le sol d'une patte
+                        h.g.children[2].rotation.z = 0.3;
+                        h.g.rotation.y += Math.sin(c.t * 5) * 0.02;
+                        h.g.children[3].rotation.x = Math.sin(c.t * 11) * 0.7;
+                    }
+                }
                 const gy = W.groundAt(x, z);
-                h.g.position.set(x, (gy === null ? c.gy : gy) + 0.33 + Math.abs(Math.sin(c.t * 7 + h.a)) * 0.04, z);
-                h.g.rotation.y = -h.a - 1.57;
-                h.g.children[2].rotation.z = Math.sin(c.t * 3 + h.a) * 0.25;   // la tête picore
+                const saut = h.act === 'marche' || h.act === 'grain' ? Math.abs(Math.sin(c.t * 7 + h.a)) * 0.04 : 0;
+                h.g.position.set(x, (gy === null ? c.gy : gy) + 0.33 + saut, z);
             }
         },
         _updateCampfire(dt, P) {
@@ -1346,6 +1456,23 @@ LM.decor = (function () {
                 });
             }
             const cs = this._campSmoke || [];
+            // 3.17 — Atelier du forgeron : une vraie colonne de fumée et quelques braises,
+            // visibles dès l'arrivée au camp.
+            const forge = LM.npc && LM.npc.anvil;
+            if (forge && Math.hypot(P.x - forge.x, P.z - forge.z) < 44) {
+                emit('fsmoke', 9, A.soft, (p) => {
+                    p.kind = 0; p.max = 3.4 + rnd() * 2.2;
+                    p.x = forge.x + (rnd() - 0.5) * 0.7; p.z = forge.z + (rnd() - 0.5) * 0.7; p.y = forge.y + 0.2;
+                    p.vx = (rnd() - 0.5) * 0.25; p.vy = 0.75 + rnd() * 0.5; p.vz = (rnd() - 0.5) * 0.25;
+                    p.s = 0.2 + rnd() * 0.22; p.r = 0.42; p.g = 0.4; p.b = 0.38; p.a = 0.5;
+                });
+                emit('fember', 4, A.glow, (p) => {
+                    p.kind = 0; p.max = 1.2 + rnd();
+                    p.x = forge.x + (rnd() - 0.5) * 0.5; p.z = forge.z + (rnd() - 0.5) * 0.5; p.y = forge.y + 0.1;
+                    p.vx = (rnd() - 0.5) * 0.5; p.vy = 0.8 + rnd() * 0.7; p.vz = (rnd() - 0.5) * 0.5;
+                    p.s = 0.05 + rnd() * 0.05; p.r = 1; p.g = 0.6; p.b = 0.22; p.a = 0.95;
+                });
+            }
             if (cs.length && Math.hypot(P.x, P.z) < 60) emit('csmoke', cs.length, A.soft, (p) => {        // cheminées du camp
                 const i = Math.floor(rnd() * (cs.length / 3)) * 3;
                 p.kind = 4; p.max = 3.5 + rnd(); p.x = cs[i] + (rnd() - 0.5) * 0.2; p.y = cs[i + 1]; p.z = cs[i + 2] + (rnd() - 0.5) * 0.2;
@@ -1422,6 +1549,7 @@ LM.decor = (function () {
                 this._rebuild(P.x, P.z);
             }
             this._updateLandmarks(P.x, P.z, ctx.fog, ctx.night);
+            if (this._uSky && ctx.sky) this._uSky.value.copy(ctx.sky);   // l'eau reflète le ciel du moment
             if (!ctx.paused) {
                 this._updateDust(dt, P, ctx.night);
                 this._updateCampfire(dt, P); this._updatePortalFx(dt, P); this._updateCampLife(dt, P); this._updateGiant(dt, P);

@@ -190,6 +190,7 @@ LM.game = {
         if (LM.ui._minimapColors) LM.ui._minimapColors.clear();     // 3.0 : couleurs de la mini-carte propres à chaque monde
         if (!LM.decor._ready) LM.decor.init(this.scene); else LM.decor.reset();   // décor vivant (après le monde : lieux rares)
         if (!LM.npc._ready) LM.npc.init(this.scene); else LM.npc.reset();         // 3.14 : habitants du camp (décor pur)
+        if (!LM.fauna._ready) LM.fauna.init(this.scene); else LM.fauna.reset();   // 3.17 : faune sauvage (décor pur)
         this._resetState(mode);
         if (data) this._applySave(data);
         LM.danger.reset();
@@ -2223,9 +2224,25 @@ LM.game = {
         torches.sort((a, b) => ((a[0] - P.x) ** 2 + (a[2] - P.z) ** 2 + (a[1] - P.y) ** 2) - ((b[0] - P.x) ** 2 + (b[2] - P.z) ** 2 + (b[1] - P.y) ** 2));
         this.torchLights.forEach((l, i) => {
             const t = torches[i];
-            if (t && (t[0] - P.x) ** 2 + (t[2] - P.z) ** 2 < 40 * 40) { l.position.set(t[0] + 0.5, t[1] + 0.7, t[2] + 0.5); l.intensity = 1.3; }
-            else l.intensity = 0;
+            if (t && (t[0] - P.x) ** 2 + (t[2] - P.z) ** 2 < 40 * 40) {
+                l.position.set(t[0] + 0.5, t[1] + 0.7, t[2] + 0.5);
+                l.userData.base = 1.3;
+                l.userData.ph = (t[0] * 1.7 + t[2] * 0.9) % 6.283;     // phase propre à chaque torche
+            } else { l.intensity = 0; l.userData.base = 0; }
         });
+    },
+
+    // 3.17 — Les flammes ne sont plus fixes : chaque lanterne vacille à son rythme, un peu plus
+    // la nuit. Rien n'est recalculé ici, on ne fait que moduler des lumières déjà placées.
+    _flickerTorches(dt) {
+        const t = this.time || 0, nuit = 1 - (this._dayF === undefined ? 1 : this._dayF);
+        for (const l of this.torchLights) {
+            const b = l.userData.base || 0;
+            if (!b) continue;
+            const ph = l.userData.ph || 0;
+            const f = Math.sin(t * 7.3 + ph) * 0.5 + Math.sin(t * 13.1 + ph * 2.3) * 0.3 + Math.sin(t * 3.1 + ph * 0.7) * 0.2;
+            l.intensity = b * (1 + f * (0.1 + nuit * 0.14));
+        }
     },
 
     // =========================================================
@@ -2470,10 +2487,12 @@ LM.game = {
         }
 
         this._updateSky(paused ? 0 : dt);
-        LM.decor.update(dt, P.pos, { night: this.isNight(), day: this._dayF === undefined ? 1 : this._dayF, fog: this.scene.fog.color, paused });
+        LM.decor.update(dt, P.pos, { night: this.isNight(), day: this._dayF === undefined ? 1 : this._dayF, fog: this.scene.fog.color, sky: this.scene.background, paused });
         LM.npc.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
+        LM.fauna.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         this._lightsT -= dt;
         if (this._lightsT <= 0) { this._lightsT = 0.5; this._updateTorchLights(); }
+        if (!paused) this._flickerTorches(dt);
         this._hudT = (this._hudT || 0) - dt;
         if (this._hudT <= 0) { this._hudT = 0.25; LM.ui.updateTime(this.dayTime, this.isNight()); if (this._hotbarDirty) this._refreshHud(); }
         this._minimapT -= dt;

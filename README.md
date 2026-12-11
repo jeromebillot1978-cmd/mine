@@ -35,6 +35,61 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.17 — eau crédible et monde vivant
+
+Passe visuelle. Aucune mécanique, aucune statistique, aucune recette, aucune sauvegarde n'est
+touchée ; `js/world.js` n'est pas modifié, donc la génération du monde et les mondes existants
+sont intacts.
+
+### Zones d'eau
+
+L'eau n'est pas faite de blocs : c'est une nappe animée posée sur le lit de sable. Trois défauts
+la faisaient passer pour du décor bleu, tous corrigés.
+
+- **Les trous sont bouchés.** La nappe était posée 2 cm au-dessus du sol, mais sa vague descendait
+  de 4,5 cm : à chaque creux l'eau passait sous le sable, ce qui dessinait des bandes diagonales de
+  fond nu. La vague ne descend plus jamais sous le niveau de la nappe.
+- **Les lacs lointains ne sont plus à sec.** L'eau était limitée au rayon du décor (40 à 64 blocs)
+  et plafonnée à 5 000 quads : au-delà, on voyait le lit de sable. Les colonnes d'une même ligne
+  sont désormais fusionnées en bandes — un grand lac passe de 3 700 quads à 330 — et l'eau a sa
+  propre portée, celle du terrain. Couverture mesurée : 100 % des colonnes d'eau visibles.
+- **Une seule surface par monde.** Toutes les nappes sont au même niveau ; là où le terrain dépasse,
+  il n'y a pas d'eau : ce sont les berges et les îlots.
+- **Profondeur, reflet, ondulations.** Chaque sommet porte sa profondeur : turquoise clair et
+  translucide près du bord (on voit le fond), bleu profond au large. L'eau prend la couleur du ciel
+  du moment, un éclat lumineux glisse à sa surface, et deux vagues croisées l'animent.
+- **Berges naturelles.** Roseaux et galets poussent là où la terre touche l'eau.
+
+### Faune sauvage (`js/fauna.js`)
+
+Décor pur : rien ne se chasse, ne se ramasse ni ne compte. Une espèce = un InstancedMesh, effectifs
+fixes (pooling), IA à 10 Hz, animation réduite au tiers au-delà de 45 blocs, recyclage au-delà de 78.
+
+- **Lapins** — forêts et plaines, déplacements au hasard, fuite en bonds dès qu'on approche à 8 blocs.
+- **Corbeaux** — surtout autour des terres de Lorenite, posés au sol ou en vol, ailes battantes ;
+  ils s'envolent quand on approche.
+- **Oiseaux** — perchés sur les arbres, ils pivotent et changent d'arbre de temps en temps.
+- **Poissons** — sous la surface des lacs et des rivières, petits allers-retours, demi-tour au bord.
+- **Cerf** — un seul, très rare, jamais à moins de 140 blocs du camp ; il détale de loin.
+
+### Vie du camp
+
+- **Un chat** dort près du feu : il respire, remue la queue et s'étire toutes les quinze secondes.
+- **Un chien** accompagne l'explorateur, puis va se coucher près du feu, queue battante.
+- **Le marchand nourrit les poules** : il jette du grain et les quatre poules accourent et picorent.
+- **Les poules** alternent marche, picorage et grattage de la patte.
+- **Le forgeron** garde son marteau et ses étincelles, et lève les yeux sur qui passe devant lui.
+- **L'explorateur** s'assoit parfois au coin du feu.
+- **Fumée d'atelier** : une vraie colonne au-dessus de l'enclume, avec des braises.
+- **Lanternes vivantes** : chaque flamme vacille à son propre rythme, davantage la nuit.
+- **Herbe du camp éclaircie** : elle était si haute qu'elle cachait animaux, objets et habitants.
+
+### Vérifications
+
+Collisions inchangées, aucune erreur JavaScript, coût de la faune et des PNJ dans le bruit de mesure
+(11,5 contre 11,2 images/s en rendu logiciel, avec et sans). Les monuments d'horizon, qui
+apparaissaient en silhouettes noires, sont éclaircis.
+
 ## Nouveautés 3.16 — plus aucun soldat
 
 Le jeu ne contient plus de PNJ de combat, nulle part.
