@@ -132,7 +132,6 @@ LM.entities = {
         }
         armR.add(hold);
     },
-    // ================= 3.8 : SOLDATS ALLIÉS =================
 
 
 

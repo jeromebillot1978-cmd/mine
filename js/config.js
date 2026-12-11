@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.16';
+LM.VERSION = '3.16.1';
 
 LM.CFG = {
     CHUNK: 16,
@@ -424,7 +424,6 @@ LM.RAID = {
     coins: 40,                 // + 20 par niveau de danger
 };
 
-// 3.8 — SOLDATS ALLIÉS : ils se battent à côté du joueur sur le champ de bataille.
 
 LM.BATTLE = {
     RADIUS: 17,              // rayon du terrain construit
