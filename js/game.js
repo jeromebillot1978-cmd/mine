@@ -191,6 +191,7 @@ LM.game = {
         if (!LM.decor._ready) LM.decor.init(this.scene); else LM.decor.reset();   // décor vivant (après le monde : lieux rares)
         if (!LM.npc._ready) LM.npc.init(this.scene); else LM.npc.reset();         // 3.14 : habitants du camp (décor pur)
         if (!LM.fauna._ready) LM.fauna.init(this.scene); else LM.fauna.reset();   // 3.17 : faune sauvage (décor pur)
+        if (!LM.wonders._ready) LM.wonders.init(this.scene); else LM.wonders.reset();  // 3.18 : merveilles
         this._resetState(mode);
         if (data) this._applySave(data);
         LM.danger.reset();
@@ -2134,6 +2135,8 @@ LM.game = {
         const sunH = Math.sin(angle);
         const day = Math.max(0, Math.min(1, sunH * 1.6 + 0.15));
         this._dayF = day;
+        const lune = this._wonderNight ? 1 : 0;
+        this._luneF = (this._luneF || 0) + (lune - (this._luneF || 0)) * Math.min(1, dt * 0.4);
         const wf = this.weather === 'storm' ? 0.55 : this.weather === 'rain' ? 0.75
             : this.weather === 'dust' ? 0.7 : this.weather === 'ash' ? 0.8
             : this.weather === 'cloudy' ? 0.82 : this.weather === 'fog' ? 0.78 : 1;
@@ -2162,6 +2165,14 @@ LM.game = {
             this.sun.color.lerp(blood.clone().setHSL(0.04, 0.6, 0.55), this._warF * 0.7);
             this.ambient.intensity *= 1 - this._warF * 0.2;
             this.hemi.intensity *= 1 - this._warF * 0.3;
+        }
+        // 3.18 — Nuit particulièrement lumineuse : la lune porte loin, on y voit presque comme
+        // au crépuscule. Aucun effet sur les monstres ni sur le jeu, seulement sur la lumière.
+        if (this._luneF > 0.01) {
+            const k = this._luneF * (1 - day);
+            this.ambient.intensity += k * 0.3;
+            this.hemi.intensity += k * 0.26;
+            if (this.moonGlow) this.moonGlow.material.opacity *= 1 + k * 1.6;
         }
         // Éclair pendant l'orage
         if (this.weather === 'storm' && !this.paused) {
@@ -2490,6 +2501,7 @@ LM.game = {
         LM.decor.update(dt, P.pos, { night: this.isNight(), day: this._dayF === undefined ? 1 : this._dayF, fog: this.scene.fog.color, sky: this.scene.background, paused });
         LM.npc.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         LM.fauna.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
+        LM.wonders.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         this._lightsT -= dt;
         if (this._lightsT <= 0) { this._lightsT = 0.5; this._updateTorchLights(); }
         if (!paused) this._flickerTorches(dt);

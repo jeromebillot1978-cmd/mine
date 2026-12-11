@@ -566,9 +566,14 @@
             this._placeBattlefield();
             const bf = null;
             const cycle = ['tower', 'cave', 'ruin', 'giant_tree', 'statue', 'portal', 'camp_ruin', 'chest', 'tower', 'ruin'];
-            let c = 0;
+            // 3.18 — Trois lieux d'exception, bien plus rares que les autres et jamais à moins
+            // de 115 blocs du camp (le monde fait 400 blocs de côté : c'est déjà un vrai voyage).
+            const rares = ['mine', 'altar', 'meteor'];
+            let c = 0, nr = 0;
             for (const p of cand) {
                 if (p === bf) { p.type = 'battlefield'; continue; }
+                const loin = Math.hypot(p.x, p.z) > 115;
+                if (loin && hash2(p.i, p.j, C.SEED + 7108) < 0.22) { p.type = rares[nr++ % rares.length]; continue; }
                 if (p.forest && hash2(p.i, p.j, C.SEED + 7106) < 0.35) { p.type = 'giant_tree'; continue; }
                 p.type = cycle[c++ % cycle.length];
             }
@@ -681,6 +686,59 @@
             const fill = (x0, x1, y0_, y1, z0, z1, id) => { for (let y = y0_; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) put(x, y, z, id); };
             const worn = (x, y, z) => hash3(p.x + x, y0 + y, p.z + z, S + 7200) < 0.25;   // briques abîmées
             switch (p.type) {
+                // 3.18 — Mine oubliée : une bouche étayée, un couloir en pente, des rails,
+                // des étais cassés et un coffre au fond. Elle se voit de loin à son chevalement.
+                case 'mine': {
+                    fill(-3, 3, 0, 0, -2, 2, ID.planks);
+                    for (const x of [-3, 3]) for (let y = 1; y <= 4; y++) put(x, y, -2, ID.oak_wood);   // chevalement
+                    for (let x = -3; x <= 3; x++) put(x, 5, -2, ID.oak_wood);
+                    put(-2, 5, -2, ID.torch); put(2, 5, -2, ID.torch);
+                    fill(-1, 1, 1, 2, -2, -2, ID.air);                                        // l'entrée
+                    for (let d = 0; d < 11; d++) {                                            // le couloir descend
+                        const y = -Math.floor(d / 2);
+                        fill(-1, 1, y, y + 2, -2 - d, -2 - d, ID.air);
+                        put(-2, y, -2 - d, ID.bricks); put(2, y, -2 - d, ID.bricks);
+                        if (d % 3 === 0) { put(-1, y + 3, -2 - d, ID.oak_wood); put(1, y + 3, -2 - d, ID.oak_wood); put(0, y + 3, -2 - d, ID.oak_wood); }
+                        if (d % 4 === 2) put(1, y + 2, -2 - d, ID.torch);
+                        if (d > 3 && hash3(p.x, d, p.z, S + 7260) < 0.4) put(hash3(p.x, d, p.z, S + 7261) < 0.25 ? -1 : 1, y, -2 - d, ID.iron_ore, true);
+                    }
+                    fill(-2, 2, -5, -3, -14, -16, ID.air);                                    // la salle du fond
+                    put(0, -5, -15, ID.chest);
+                    put(-2, -4, -15, ID.torch); put(2, -4, -15, ID.torch);
+                    put(-1, -5, -16, ID.gold_ore, true); put(1, -5, -16, ID.lorenite_ore, true);
+                    break;
+                }
+                // 3.18 — Autel ancien : un disque de pierre moussue, quatre piliers, une relique
+                // au centre. Les torches ne sont pas allumées : c'est un lieu abandonné.
+                case 'altar': {
+                    for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
+                        if (x * x + z * z > 17) continue;
+                        put(x, 0, z, worn(x, 0, z) ? ID.bricks : ID.mossy_bricks);
+                    }
+                    for (const [x, z] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
+                        for (let y = 1; y <= 4; y++) put(x, y, z, y === 4 ? ID.bricks : ID.mossy_bricks);
+                        if (hash3(p.x + x, 0, p.z + z, S + 7270) < 0.5) put(x, 4, z, ID.air);   // un pilier brisé
+                    }
+                    fill(-1, 1, 1, 1, -1, 1, ID.mossy_bricks);
+                    put(0, 2, 0, ID.relic);
+                    put(-2, 1, 0, ID.crystal_block); put(2, 1, 0, ID.crystal_block);
+                    break;
+                }
+                // 3.18 — Météorite de Lorenite : un cratère de roche brûlée et un cœur de cristal.
+                case 'meteor': {
+                    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) {
+                        const d2 = x * x + z * z;
+                        if (d2 > 26) continue;
+                        const prof = d2 < 5 ? -2 : d2 < 13 ? -1 : 0;
+                        for (let y = 0; y >= prof; y--) put(x, y, z, ID.air);
+                        put(x, prof - 1, z, d2 < 9 ? ID.corrupted_stone : ID.rock);
+                    }
+                    put(0, -2, 0, ID.lorenite_ore); put(1, -2, 0, ID.lorenite_ore); put(0, -2, 1, ID.lorenite_ore);
+                    put(0, -1, 0, ID.crystal_block);
+                    for (const [x, z] of [[-3, 1], [2, -3], [-1, -4], [4, 2]]) put(x, 0, z, ID.corrupted_stone, true);
+                    put(-2, -1, 2, ID.chest);
+                    break;
+                }
                 case 'chest':       // coffre abandonné sur un petit socle
                     fill(-1, 1, 0, 0, -1, 1, ID.planks);
                     put(0, 1, 0, ID.chest);

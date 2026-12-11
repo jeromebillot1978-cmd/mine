@@ -74,6 +74,12 @@ LM_LANG.fr = {
     'weather.storm': 'Orage',
     'weather.dust': 'Tempête de poussière',
     'weather.ash': 'Pluie de cendres',
+    'wonder.migration': 'Une migration traverse le ciel',
+    'wonder.crows': 'Une nuée de corbeaux s’envole',
+    'wonder.meteors': 'Des étoiles de Lorenite filent dans la nuit',
+    'wonder.brightnight': 'La lune éclaire le monde entier',
+    'wonder.vein': 'Un filon affleure quelque part près d’ici',
+    'wonder.calm': 'Le ciel se dégage, l’air est calme',
     'weather.cloudy': 'Ciel couvert',
     'weather.fog': 'Brume du matin',
 

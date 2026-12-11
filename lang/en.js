@@ -74,6 +74,12 @@ LM_LANG.en = {
     'weather.storm': 'Storm',
     'weather.dust': 'Dust storm',
     'weather.ash': 'Ash fall',
+    'wonder.migration': 'A migration crosses the sky',
+    'wonder.crows': 'A flock of crows takes flight',
+    'wonder.meteors': 'Lorenite stars streak across the night',
+    'wonder.brightnight': 'The moon lights up the whole world',
+    'wonder.vein': 'A rich vein surfaces somewhere nearby',
+    'wonder.calm': 'The sky clears, the air is still',
     'weather.cloudy': 'Overcast',
     'weather.fog': 'Morning mist',
 

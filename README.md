@@ -35,6 +35,46 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.18 — chaque partie a sa surprise
+
+Première moitié du chantier « rétention » : les événements, les lieux d'exception et le signal
+de curiosité. Aucune sauvegarde n'est touchée (rien de nouveau n'est écrit), les blocs existants
+ne changent pas et les mondes déjà créés gardent tous leurs lieux.
+
+### Merveilles (`js/wonders.js`)
+
+Un événement rare, toujours agréable : jamais de malus, rien qui interrompe le joueur. Première
+apparition après environ trois minutes, puis quatre à huit minutes d'écart, jamais deux à la fois.
+
+- **Migration** — un vol en V traverse le ciel de part en part.
+- **Vol de corbeaux** — une nuée passe en désordre au-dessus des arbres.
+- **Étoiles de Lorenite** — des traînées dorées filent dans la nuit.
+- **Nuit très claire** — la lune porte loin : on y voit presque comme au crépuscule.
+- **Filon affleurant** — un petit gisement riche sort de terre à portée de marche, signalé par
+  une lueur. Il reste sur place : c'est une vraie récompense, pas un décor qui s'évapore.
+- **Accalmie** — le ciel se dégage et l'air se calme.
+
+La pluie légère et la brume du matin étaient déjà au catalogue météo depuis la 3.13.
+
+### Lieux d'exception
+
+Le monde comptait déjà coffre abandonné, ruines, grotte, statue, portail, camp détruit et arbre
+géant. Trois lieux rares s'y ajoutent, jamais à moins de 115 blocs du camp et seulement dans une
+case de lieux sur cinq à cette distance — deux à quatre par monde :
+
+- **Mine oubliée** — chevalement de bois éclairé, galerie qui descend en pente avec étais et
+  torches, filons dans les parois, salle du fond avec coffre, or et Lorenite.
+- **Autel ancien** — disque de pierre moussue, quatre piliers dont certains brisés, relique au
+  centre entre deux blocs de cristal.
+- **Météorite de Lorenite** — cratère de roche brûlée, cœur de cristal, éclats de pierre corrompue
+  projetés alentour, et un coffre au bord.
+
+### Signal de curiosité
+
+Quand un de ces lieux est à moins de 150 blocs et que le joueur n'y est jamais allé, une colonne
+de lueur se devine dans sa direction. Elle ne dit pas ce que c'est, faiblit à mesure qu'on
+approche et s'éteint sur place : la découverte reste entière.
+
 ## Nouveautés 3.17 — eau crédible et monde vivant
 
 Passe visuelle. Aucune mécanique, aucune statistique, aucune recette, aucune sauvegarde n'est
