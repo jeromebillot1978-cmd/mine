@@ -2437,6 +2437,9 @@ LM.game = {
         this.time += dt;
         const P = LM.player;
         const paused = this.paused;
+        // 3.21.2 : à la mort, le jeu se met en pause et la boucle du bot ne tourne plus.
+        // La réapparition doit donc être traitée en dehors de cette garde.
+        if (LM.bot && LM.bot.on) LM.bot.deadCheck(dt);
         this._perfSample(rawDt);
         if (paused) LM.platform.gameplayStop(); else LM.platform.gameplayStart();
         if (paused && !this._wasPaused && this.started) { this.saveAll(); LM.platform.storage.touch('pause'); }   // 3.3.1 : on enregistre à chaque pause

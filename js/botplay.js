@@ -39,7 +39,10 @@ LM.bot = {
         this.goal = ''; this.decision = '';
         this.target = null;
         this.mineT = 0; this.stuckN = 0; this.sideT = 0; this.lastPos = null; this.banned = new Map();
-        this.boredom = 0; this.harvestUntil = 0; this.anchor = null; this.anchorT = 0;
+        this.boredom = 0; this.harvestUntil = 0; this.anchor = null; this.anchorT = 0; this.detours = 0; this.jumpPhase = 0;
+        this._fights = 0; this._lastFight = null; this._choreT = 0; this._torchT = 0;
+        this.fightT = 0; this._giveUp = new Map(); this._questSkip = new Map(); this.questId = null;
+        this.deadT = 0; this._clicked = false;
         this.session = {
             start: performance.now(), mined0: this._mined(), coins0: LM.game.coins,
             quests0: (LM.game.sideq && LM.game.sideq.done) || 0,
@@ -75,13 +78,36 @@ LM.bot = {
         if (!this.on) return;
         const g = LM.game;
         if (g.dead) { this.decision = LM.t('bot.d.dead'); return; }
+        this.deadT = 0;
         this.t += dt;
         this._think(dt);
         this._act(dt);
         this._unstick(dt);
+        this._chores(dt);
         this._spend();
         this._camera(dt);
         this._refresh(dt);
+    },
+
+    // Appelé à chaque image, même quand le jeu est en pause : c'est le cas à la mort.
+    // Un joueur clique sur « Réapparaître » ; le bot fait exactement ce clic.
+    deadCheck(dt) {
+        if (!this.on) return;
+        const g = LM.game;
+        if (!g.dead) { this.deadT = 0; this._clicked = false; return; }
+        this.decision = LM.t('bot.d.dead');
+        this.deadT = (this.deadT || 0) + dt;
+        if (this.deadT < 2) return;
+        if (this.deadT > 12 && !this._reclicked) { this._reclicked = 1; }   // le premier clic n'a rien donné
+        if (this.deadT > 2 && (!this._clicked || this.deadT > 12)) {
+            this._clicked = true;
+            this.session.deaths = (this.session.deaths || 0) + 1;
+            this.session.events.push('mort');
+            this.target = null; this.fightT = 0; this.boredom = 0;
+            const b = document.getElementById('btn-respawn');
+            if (b && !b.disabled) b.click();
+            if (this.deadT > 12) { this.deadT = 2; this._clicked = false; }   // on réessaiera
+        }
     },
 
     _think(dt) {
@@ -89,14 +115,39 @@ LM.bot = {
         this._reflex = (this._reflex || 0) - dt;
         if (this._reflex > 0 && this.target) return;
         this._reflex = 0.6;                               // le bot réfléchit deux fois par seconde
+
+        // Durée de vie des objectifs : au bout de quarante-cinq secondes sans l'avoir
+        // atteint, un objectif est abandonné. C'est le garde-fou qui empêche n'importe
+        // quelle branche du raisonnement de bloquer le bot indéfiniment.
+        if (this.target && this.target.born !== undefined && this.t - this.target.born > 45) {
+            if (this.goal === 'quest' && this.questId) {
+                this._questSkip = this._questSkip || new Map();
+                this._questSkip.set(this.questId, this.t + 180);
+            }
+            if (this.target.mine) this._ban(this.target.mine);
+            this.target = null;
+            this.boredom = 0; this.detours = 0;
+            this.decision = LM.t('bot.d.giveup');
+        }
         this.session.zones.add(Math.round(P.x / 64) + ',' + Math.round(P.z / 64));
 
         const campD = W.base ? Math.hypot(P.x - W.base.x, P.z - W.base.z) : 0;
 
         // --- 1. survie : santé basse, faim, ou nuit loin du camp ---
         if (g.health <= 6 || (g.hunger !== undefined && g.hunger <= 3)) {
-            if (g.hunger !== undefined && g.hunger <= 3 && g.canEat && g.canEat()) { g.eat(); }
+            if (g.eat) { try { g.eat(); } catch (e) { } }
             this.goal = 'survive'; this.decision = LM.t('bot.d.flee');
+            // Une créature collée à lui : on s'en écarte d'abord, le camp ensuite.
+            let pres = null, pd = 7;
+            for (const m of LM.entities.monsters) {
+                if (m.dead) continue;
+                const d = Math.hypot(m.group.position.x - P.x, m.group.position.z - P.z);
+                if (d < pd) { pd = d; pres = m; }
+            }
+            if (pres) {
+                const a = Math.atan2(P.z - pres.group.position.z, P.x - pres.group.position.x);
+                return this._goto(P.x + Math.cos(a) * 14, P.z + Math.sin(a) * 14, 2);
+            }
             return this._goCamp();
         }
         // La nuit ne renvoie pas systématiquement au camp : un joueur ne rentre que s'il est
@@ -115,21 +166,32 @@ LM.bot = {
             return this._goCamp();
         }
 
-        // --- 2. récolte : un bloc intéressant sous les yeux ---
+        // --- 2. combat : une créature trop près, et de quoi se défendre ---
+        const mob = this._threat();
+        if (mob) {
+            this.goal = 'fight';
+            this.decision = LM.t('bot.d.fight', { k: LM.t('mob.' + mob.type) || mob.type });
+            this._fights = (this._fights || 0) + (this._lastFight === mob ? 0 : 1);
+            this._lastFight = mob;
+            this.target = { x: mob.group.position.x, z: mob.group.position.z, y: mob.group.position.y, fight: mob, near: 2.2 };
+            return;
+        }
+
+        // --- 3. récolte : un bloc intéressant sous les yeux ---
         const bloc = this._blockToMine();
         if (bloc) {
             this.boredom = (this.boredom || 0) + 1;
             this.goal = 'harvest';
             this.decision = LM.t('bot.d.mine', { k: LM.t('item.' + bloc.key) });
-            this.target = { x: bloc.x + 0.5, z: bloc.z + 0.5, y: bloc.y, mine: bloc, near: 3.2 };
+            this.target = { x: bloc.x + 0.5, z: bloc.z + 0.5, y: bloc.y, mine: bloc, near: 3.2, born: this.t };
             return;
         }
 
-        // --- 3. quêtes : viser ce que demande la quête en cours ---
+        // --- 4. quêtes : viser ce que demande la quête en cours ---
         const q = this._questTarget();
-        if (q) { this.boredom = Math.max(0, (this.boredom || 0) - 1); this.goal = 'quest'; this.decision = q.why; return this._goto(q.x, q.z, q.near || 4); }
+        if (q) { this.boredom = Math.max(0, (this.boredom || 0) - 1); this.goal = 'quest'; this.questId = q.id; this.decision = q.why; return this._goto(q.x, q.z, q.near || 4); }
 
-        // --- 4. découvertes : une lueur de curiosité, ou une bête jamais observée.
+        // --- 5. découvertes : une lueur de curiosité, ou une bête jamais observée.
         // À ce rang, l'activité en cours est l'exploration libre : on l'interrompt sans scrupule.
         const bete = this._animalToSee();
         if (bete) { this.goal = 'fauna'; this.decision = LM.t('bot.d.fauna', { k: LM.t('bot.a.' + bete.kind) }); return this._goto(bete.x, bete.z, 6); }
@@ -139,7 +201,7 @@ LM.bot = {
             return this._goto(mark.x, mark.z, 3);
         }
 
-        // --- 5. exploration libre, en évitant de refaire le même chemin ---
+        // --- 6. exploration libre, en évitant de refaire le même chemin ---
         this.goal = 'explore'; this.decision = LM.t('bot.d.explore');
         this.boredom = Math.max(0, (this.boredom || 0) - 1);
         if (!this.target || this._reached(this.target, 5)) this._wander();
@@ -183,6 +245,38 @@ LM.bot = {
         return best;
     },
 
+    // Une créature hostile assez proche pour qu'un joueur se retourne et frappe
+    _threat() {
+        const g = LM.game, P = LM.player.pos;
+        if (g.health < g.maxHealth() * 0.45) return null;        // trop entamé : on fuit, pas on combat
+        const w = g.weaponDef && g.weaponDef();
+        if (!w || w.type === 'bomb') return null;
+        let best = null, bd = 9;
+        for (const m of LM.entities.monsters) {
+            if (m.dead) continue;
+            if (this._giveUp && this._giveUp.get(m) > this.t) continue;    // on l'a déjà laissé tomber
+            const mp = m.group.position;
+            if (Math.abs(mp.y - P.y) > 2.5) continue;                      // au-dessus ou en dessous : hors d'atteinte
+            const d = Math.hypot(mp.x - P.x, mp.z - P.z);
+            if (d >= bd) continue;
+            if (!this._visible(mp)) continue;                              // un mur entre les deux : on ne le voit pas
+            bd = d; best = m;
+        }
+        return best;
+    },
+
+    // Ligne de vue sommaire : quelques points le long du segment, à hauteur de poitrine
+    _visible(mp) {
+        const P = LM.player.pos, W = LM.world;
+        const dx = mp.x - P.x, dy = mp.y - P.y, dz = mp.z - P.z;
+        const n = Math.min(10, Math.max(3, Math.round(Math.hypot(dx, dz))));
+        for (let i = 1; i < n; i++) {
+            const t = i / n;
+            if (W.isSolid(Math.floor(P.x + dx * t), Math.floor(P.y + dy * t + 1), Math.floor(P.z + dz * t))) return false;
+        }
+        return true;
+    },
+
     _animalToSee() {
         if (!LM.fauna || !LM.fauna.pools) return null;
         const P = LM.player.pos, s = LM.ranks._s();
@@ -203,22 +297,23 @@ LM.bot = {
         const P = LM.player.pos, W = LM.world, B = W.base;
         for (const q of LM.sidequests.list()) {
             const d = LM.sidequests.def(q.id);
+            if (this._questSkip && this._questSkip.get(d.id) > this.t) continue;
             const nom = LM.t('sideq.' + d.id);
             if (d.id === 'sq_far' && B) {
                 const a = this._seed(q.id) * 6.283;
-                return { x: B.x + Math.cos(a) * 150, z: B.z + Math.sin(a) * 150, why: LM.t('bot.d.quest', { q: nom }) };
+                return { id: d.id, x: B.x + Math.cos(a) * 150, z: B.z + Math.sin(a) * 150, why: LM.t('bot.d.quest', { q: nom }) };
             }
             if (d.id === 'sq_lake') {
                 const l = this._findWater();
-                if (l) return { x: l.x, z: l.z, near: 3, why: LM.t('bot.d.quest', { q: nom }) };
+                if (l) return { id: d.id, x: l.x, z: l.z, near: 3, why: LM.t('bot.d.quest', { q: nom }) };
             }
             if (d.id === 'sq_poi' || d.id === 'sq_rare' || d.id === 'sq_chest') {
                 const p = this._nearestPoi(d.id === 'sq_rare');
-                if (p) return { x: p.x, z: p.z, near: 5, why: LM.t('bot.d.quest', { q: nom }) };
+                if (p) return { id: d.id, x: p.x, z: p.z, near: 5, why: LM.t('bot.d.quest', { q: nom }) };
             }
             if (d.id === 'sq_deep' || d.id === 'sq_deep_ore') {
                 const c = this._nearestPoi(false, 'cave');
-                if (c) return { x: c.x, z: c.z, near: 4, why: LM.t('bot.d.quest', { q: nom }) };
+                if (c) return { id: d.id, x: c.x, z: c.z, near: 4, why: LM.t('bot.d.quest', { q: nom }) };
             }
         }
         return null;
@@ -267,6 +362,30 @@ LM.bot = {
         const turn = Math.max(-3.2 * dt, Math.min(3.2 * dt, diff));
         LM.player.yaw += turn;
 
+        if (T.fight) {
+            // On vise la créature et on maintient l'attaque : le jeu frappe tout seul
+            // dès qu'un monstre est dans le viseur, exactement comme pour le joueur.
+            const m = T.fight;
+            if (m.dead || !LM.entities.monsters.includes(m)) { this.target = null; this.fightT = 0; return; }
+            // Un combat qui dure douze secondes est un combat perdu d'avance :
+            // la créature est inatteignable. On la laisse et on passe à autre chose.
+            this.fightT = (this.fightT || 0) + dt;
+            if (this.fightT > 12) {
+                this.fightT = 0;
+                this._giveUp = this._giveUp || new Map();
+                this._giveUp.set(m, this.t + 45);
+                this.target = null;
+                return;
+            }
+            T.x = m.group.position.x; T.z = m.group.position.z;
+            const dy = (m.group.position.y + 0.8) - (P.y + LM.CFG.PLAYER_EYE);
+            const wantP = Math.atan2(dy, Math.max(0.5, dist));
+            LM.player.pitch += Math.max(-3 * dt, Math.min(3 * dt, wantP - LM.player.pitch));
+            const portee = (g0 => g0 ? g0.range : 3)(LM.game.weaponDef && LM.game.weaponDef());
+            if (dist > portee - 0.6) this._walk(1, dt);
+            else if (Math.abs(diff) < 0.35) I.touchPrimary = true;
+            return;
+        }
         if (T.mine) {
             // viser le bloc, puis creuser : exactement le geste du joueur
             const dy = (T.mine.y + 0.5) - (P.y + 1.5);
@@ -287,28 +406,82 @@ LM.bot = {
         else this.target = null;
     },
 
-    _walk(k, dt) {
-        const I = LM.input, P = LM.player;
-        // Contournement en cours : on longe l'obstacle au lieu de pousser dedans
-        if (this.sideT > 0) {
-            this.sideT -= dt;
-            I.joy.x = this.sideDir;
-            I.joy.y = 0.45;
-            I.touchJump = true;
-            return;
-        }
-        I.joy.y = k;                                     // avancer, par le même joystick que le joueur
-        // obstacle devant : on saute, comme un joueur le ferait
-        const f = { x: P.pos.x - Math.sin(P.yaw) * 0.9, z: P.pos.z - Math.cos(P.yaw) * 0.9 };
-        if (LM.world.isSolid(Math.floor(f.x), Math.floor(P.pos.y), Math.floor(f.z))) I.touchJump = true;
+    // ---------------------------------------------------------
+    // Locomotion. Trois faits de la physique du jeu commandent tout :
+    //   - la position est celle des PIEDS, boîte de rayon 0,3 et de hauteur 1,8 ;
+    //   - le moteur FRANCHIT TOUT SEUL une marche d'un bloc en marchant (tryAxis) :
+    //     sauter ne sert donc à rien contre une marche, et à rien du tout contre
+    //     un tronc de quatre blocs ;
+    //   - le saut se déclenche au front montant (jumpLatch) : maintenir la touche
+    //     ne fait sauter qu'une fois.
+    // Donc : on sonde la boîte du joueur, on laisse le moteur monter les marches,
+    // et devant un vrai mur on CONTOURNE au lieu de pousser dedans.
+    // ---------------------------------------------------------
+
+    // 2 = libre · 1 = marche d'un bloc (le moteur monte) · 0 = mur
+    _probe(ang, d) {
+        const P = LM.player, p = P.pos;
+        const a = P.yaw + ang;
+        const nx = p.x - Math.sin(a) * (d || 0.8), nz = p.z - Math.cos(a) * (d || 0.8);
+        if (!P._collides(nx, p.y, nz)) return 2;
+        if (!P._collides(nx, p.y + 1, nz) && !P._collides(p.x, p.y + 1, p.z)) return 1;
+        return 0;
     },
 
-    // Blocage : on compare la position toutes les 1,5 s. Un personnage qui sautille
-    // contre un tronc avance de quelques centimètres : ce n'est pas « bouger ».
+    _walk(k, dt) {
+        const I = LM.input, P = LM.player;
+
+        // Contournement engagé : on longe l'obstacle pendant une seconde avant de réessayer
+        if (this.sideT > 0) {
+            this.sideT -= dt;
+            P.yaw += this.sideDir * 1.6 * dt;
+            I.joy.y = 0.9;
+            this._jump(dt, this._probe(0) === 0 && this._probe(0, 1.2) === 0);
+            return;
+        }
+
+        const devant = this._probe(0);
+        if (devant >= 1) {                       // libre, ou marche que le moteur franchira
+            I.joy.y = k;
+            this._jump(dt, false);
+            return;
+        }
+
+        // Mur d'au moins deux blocs : on cherche un côté dégagé et on s'y engage
+        const g = this._probe(0.95), d = this._probe(-0.95);
+        const g2 = this._probe(1.7), d2 = this._probe(-1.7);
+        let dir = 0;
+        if (g >= 1 || d >= 1) dir = (g > d || (g === d && Math.random() < 0.5)) ? 1 : -1;
+        else if (g2 >= 1 || d2 >= 1) dir = g2 >= d2 ? 1 : -1;
+        if (dir) {
+            this.sideDir = dir;
+            this.sideT = 0.9;
+            this.detours = (this.detours || 0) + 1;
+            // trop de détours autour de la même cible : elle est inaccessible
+            if (this.detours > 6) {
+                this.detours = 0;
+                if (this.target && this.target.mine) this._ban(this.target.mine);
+                this.target = null;
+            }
+            return;
+        }
+        // Cerné : demi-tour franc
+        P.yaw += Math.PI * (0.8 + Math.random() * 0.4);
+        this.target = null;
+        this._jump(dt, false);
+    },
+
+    // Le saut doit être relâché entre deux impulsions, sinon jumpLatch le bloque
+    _jump(dt, veut) {
+        if (!veut) { this.jumpPhase = 0; LM.input.touchJump = false; return; }
+        this.jumpPhase = (this.jumpPhase || 0) + dt;
+        LM.input.touchJump = (this.jumpPhase % 0.3) < 0.15;
+    },
+
+    // Blocage malgré tout : on compare la position sur une fenêtre, jamais image par image
     _unstick(dt) {
         const P = LM.player.pos;
-        // Plafond absolu : quoi qu'il fasse, même en creusant, le bot ne reste pas
-        // quarante secondes dans le même carré de cinq blocs.
+        // Plafond absolu : même en creusant, on ne reste pas quarante secondes au même endroit
         if (!this.anchor || Math.hypot(P.x - this.anchor.x, P.z - this.anchor.z) > 5) {
             this.anchor = { x: P.x, z: P.z }; this.anchorT = 0;
         } else {
@@ -317,8 +490,7 @@ LM.bot = {
                 this.anchorT = 0;
                 this.harvestUntil = this.t + 35;
                 if (this.target && this.target.mine) this._ban(this.target.mine);
-                this.target = null;
-                this.boredom = 0;
+                this.target = null; this.boredom = 0; this.detours = 0;
                 this._wander();
                 this.decision = LM.t('bot.d.explore');
                 return;
@@ -332,7 +504,6 @@ LM.bot = {
             const creuse = LM.game.mining && LM.game.mining.key !== null;
             if (bouge < 0.8 && !creuse) {
                 this.stuckN = (this.stuckN || 0) + 1;
-                // première fois : on longe l'obstacle ; ensuite : on abandonne la cible
                 this.sideDir = Math.random() < 0.5 ? -1 : 1;
                 this.sideT = 1.1;
                 if (this.stuckN >= 2) {
@@ -363,7 +534,14 @@ LM.bot = {
         const B = LM.world.base;
         if (B) this._goto(B.x, B.z, 4);
     },
-    _goto(x, z, near) { this.target = { x, z, near: near || 3 }; },
+    _goto(x, z, near) {
+        const T = this.target;
+        // Même destination qu'avant : on garde son âge et son compteur de détours,
+        // sinon le bot peut s'acharner éternellement sans que rien n'expire.
+        if (T && !T.mine && !T.fight && Math.hypot(T.x - x, T.z - z) < 3) { T.near = near || T.near; return; }
+        this.target = { x, z, near: near || 3, born: this.t };
+        this.detours = 0;
+    },
     _reached(T, m) { const P = LM.player.pos; return Math.hypot(T.x - P.x, T.z - P.z) < (m || T.near || 3); },
 
     _wander() {
@@ -385,6 +563,83 @@ LM.bot = {
         if (this._been.length > 24) this._been.shift();
         this.session.zones.add(Math.round(best.x / 64) + ',' + Math.round(best.z / 64));
         this._goto(best.x, best.z, 5);
+    },
+
+    // ---------------------------------------------------------
+    // Les gestes « de menu » : poser une torche, fabriquer, acheter, améliorer
+    // le camp, ouvrir un coffre, dormir. Le bot appelle exactement les mêmes
+    // fonctions que les boutons de l'interface, donc il paie le même prix et
+    // subit les mêmes refus (pas assez de pièces, pas les ingrédients, etc.).
+    // ---------------------------------------------------------
+    _chores(dt) {
+        const g = LM.game, P = LM.player.pos, W = LM.world;
+        this._choreT = (this._choreT || 0) - dt;
+        if (this._choreT > 0) return;
+        this._choreT = 1.5;
+
+        // --- manger quand la faim descend ---
+        if (g.hunger !== undefined && g.hunger < 14 && g.eat) { try { g.eat(); } catch (e) { } }
+
+        // --- poser une torche quand il fait noir autour de soi ---
+        const sombre = g.isNight() || (P.y - W.heightOffset) < -4;
+        if (sombre && (g.inv.torch || 0) > 0) {
+            this._torchT = (this._torchT || 0) - 1.5;
+            if (this._torchT <= 0 && g._target) {
+                this._torchT = 12;
+                const garde = g.selected;
+                g.selected = 'torch';
+                try { g.placeBlock('torch'); } catch (e) { }
+                g.selected = garde;
+                this.session.events.push('torche');
+            }
+        }
+
+        // --- fabriquer ce qui manque, si la station n'est pas nécessaire ---
+        if ((g.inv.torch || 0) < 6 && (g.inv.coal || 0) >= 2) this._craft('torches');
+
+        // --- au camp : vendre, acheter, améliorer ---
+        const campD = W.base ? Math.hypot(P.x - W.base.x, P.z - W.base.z) : 999;
+        if (campD < 12) {
+            // un meilleur outil d'abord : c'est ce qui change le plus la vie
+            const suivant = (g.pickaxe === undefined ? 0 : g.pickaxe) + 1;
+            const pk = LM.PICKAXES[suivant];
+            if (pk && g.coins >= LM.camp.price(pk.price)) {
+                try { g.buyPickaxe(suivant); this.session.events.push('pioche:' + pk.key); } catch (e) { }
+            }
+            // puis une arme si le bot se bat souvent
+            if (this._fights > 4 && g.buyWeapon) {
+                for (const k of ['stone_sword', 'iron_sword']) {
+                    const w = LM.WEAPONS[k];
+                    if (w && g.coins >= LM.camp.price(w.price) && g.weapon !== k) {
+                        try { g.buyWeapon(k); this.session.events.push('arme:' + k); } catch (e) { }
+                        break;
+                    }
+                }
+            }
+            // puis le camp, bâtiment par bâtiment, le moins cher d'abord
+            let choix = null, prix = 1e9;
+            for (const b of LM.BUILDING_KEYS) {
+                const L = LM.camp.level(b);
+                if (L >= LM.CAMP_MAX) continue;
+                const c = LM.camp.cost(b, L + 1);
+                if (c && LM.camp.canAfford(c) && c.coins < prix) { prix = c.coins; choix = b; }
+            }
+            if (choix) { try { LM.camp.upgrade(choix); this.session.events.push('camp:' + choix); } catch (e) { } }
+        }
+
+        // --- un coffre à portée : on l'ouvre, comme n'importe qui ---
+        const hit = g._target;
+        if (hit && LM.BLOCKS[hit.id] && LM.BLOCKS[hit.id].key === 'chest') {
+            try { g.openChest(hit); this.session.events.push('coffre'); } catch (e) { }
+        }
+    },
+
+    _craft(id) {
+        const r = LM.RECIPES.find(x => x.id === id);
+        if (!r || r.station !== 'hand') return;
+        const g = LM.game;
+        for (const k in r.inputs) if ((g.inv[k] || 0) < r.inputs[k]) return;
+        try { g.craft(r); this.session.events.push('fabrication:' + id); } catch (e) { }
     },
 
     // ---- vendre et investir : par les mêmes fonctions que les boutons ----
@@ -545,6 +800,7 @@ LM.bot = {
             LM.t('bot.sum.talents', { n: R.total() - S.tal0, r: LM.t('rank.' + R.global().id) }),
             LM.t('bot.sum.dist', { n: Math.round(R._s().dist - S.dist0) }),
             LM.t('bot.sum.zones', { n: S.zones.size }),
+            LM.t('bot.sum.deaths', { n: S.deaths || 0 }),
         ];
         this.lastSummary = l;
         console.log('%c' + LM.t('bot.title'), 'color:#f5b83c;font-weight:700');

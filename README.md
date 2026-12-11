@@ -35,6 +35,58 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## 3.21.2 — le bot joue vraiment : locomotion refaite, combat, achats, construction
+
+Analyse complète de la locomotion et ajout de tout ce qu'un joueur sait faire.
+
+### Ce que l'analyse a révélé
+
+Le diagnostic « il ne sait pas sauter » était faux : **le moteur franchit déjà tout seul une
+marche d'un bloc** en marchant (`tryAxis` dans `js/player.js`). Si le bot restait collé, c'est
+qu'il poussait contre un obstacle d'au moins deux blocs — un tronc — où sauter ne sert à rien.
+Deux vrais défauts, en revanche :
+
+- le saut se déclenche au front montant (`jumpLatch`) : le bot maintenait la touche, donc il ne
+  sautait **qu'une seule fois** et plus jamais ensuite ;
+- à la mort, le jeu se met en pause, donc la boucle du bot ne tournait plus du tout : il restait
+  mort indéfiniment. La réapparition est maintenant traitée hors de cette garde.
+
+### Locomotion refaite
+
+Le bot sonde la vraie boîte de collision du joueur (`_collides`, rayon 0,3, hauteur 1,8) à trois
+hauteurs : libre, marche d'un bloc que le moteur franchira seul, ou mur. Devant un mur, il
+**contourne** — il teste les diagonales et les côtés, s'engage une seconde, et abandonne la cible
+après six détours. Le saut est désormais envoyé par impulsions.
+
+Garde-fou général : **toute cible expire au bout de quarante-cinq secondes**. Une quête dont la
+destination échoue est mise de côté trois minutes, un bloc inatteignable une minute, une créature
+qu'on n'arrive pas à tuer quarante-cinq secondes.
+
+### Il fait maintenant tout ce qu'un joueur fait
+
+- **Se battre** : il vise la créature et maintient l'attaque, comme le joueur. Il n'engage que ce
+  qu'il voit vraiment (ligne de vue vérifiée), à moins de 2,5 blocs d'écart de hauteur, et
+  seulement au-dessus de 45 % de vie. En dessous, il fuit à l'opposé du monstre.
+- **Mourir et revenir** : il clique sur « Réapparaître », comme un joueur, et les morts sont
+  comptées dans le bilan.
+- **Manger** quand la faim descend.
+- **Poser des torches** quand il fait noir ou qu'il est sous terre.
+- **Fabriquer** ce qui lui manque à la main (torches).
+- **Acheter** : une meilleure pioche dès qu'il en a les moyens, une arme s'il se bat souvent.
+- **Améliorer le camp** : le bâtiment le moins cher qu'il peut s'offrir.
+- **Ouvrir les coffres** qu'il croise.
+- **Investir ses éclats** dans l'arbre de talents, selon son profil.
+
+Toutes ces actions passent par les fonctions que les boutons de l'interface appellent : le bot
+paie le même prix, subit les mêmes refus et ne reçoit rien gratuitement.
+
+### Mesures, quatre minutes en ×4
+
+Plus long arrêt ramené de 166 s à **19 s**, 631 blocs parcourus, et sur une seule session :
+pioche de pierre achetée, torches fabriquées, deux niveaux de camp, un talent pris, deux morts
+suivies de deux réapparitions. Les deux « sauts » de plus de dix blocs relevés par le contrôle
+anti-triche sont les réapparitions au camp — le jeu lui-même, pas le bot.
+
 ## Correctif 3.21.1 — le bot ne reste plus coincé
 
 Trois causes se cumulaient, toutes corrigées.
