@@ -74,6 +74,8 @@ LM_LANG.en = {
     'weather.storm': 'Storm',
     'weather.dust': 'Dust storm',
     'weather.ash': 'Ash fall',
+    'weather.cloudy': 'Overcast',
+    'weather.fog': 'Morning mist',
 
     // ---- Settings ----
     'settings.title': 'Settings',

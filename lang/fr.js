@@ -74,6 +74,8 @@ LM_LANG.fr = {
     'weather.storm': 'Orage',
     'weather.dust': 'Tempête de poussière',
     'weather.ash': 'Pluie de cendres',
+    'weather.cloudy': 'Ciel couvert',
+    'weather.fog': 'Brume du matin',
 
     // ---- Paramètres ----
     'settings.title': 'Paramètres',

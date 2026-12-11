@@ -144,10 +144,14 @@ LM.decor = (function () {
             M.rocks = inst(rockG, lam({}), 1200, true);
             const bushG = new THREE.IcosahedronGeometry(0.55, 0); bushG.translate(0, 0.45, 0);
             M.bushes = inst(bushG, addSway(lam({}), 0.05, { byHeight: true }), 800, true);
-            const trunkG = new THREE.CylinderGeometry(0.1, 0.16, 1, 5); trunkG.translate(0, 0.5, 0);
-            M.trunks = inst(trunkG, lam({ color: 0x6b4a2b }), 500);
+            // 3.13 — Arbres : tronc évasé du pied (racines apparentes), branches visibles,
+            // et trois couches de feuillage au lieu d'une seule boule.
+            const trunkG = new THREE.CylinderGeometry(0.085, 0.3, 1, 6); trunkG.translate(0, 0.5, 0);
+            M.trunks = inst(trunkG, lam({ color: 0x6b4a2b }), 600);
+            const branchG = new THREE.CylinderGeometry(0.04, 0.085, 1, 4); branchG.translate(0, 0.5, 0);
+            M.branches = inst(branchG, lam({ color: 0x5d4425 }), 1400);
             const crownG = new THREE.IcosahedronGeometry(1, 0);
-            M.crowns = inst(crownG, addSway(lam({}), 0.07), 500, true);
+            M.crowns = inst(crownG, addSway(lam({}), 0.07), 4200, true);
             const stumpG = new THREE.CylinderGeometry(0.28, 0.36, 0.45, 7); stumpG.translate(0, 0.225, 0);
             M.stumps = inst(stumpG, lam({ color: 0x7a5530 }), 300);
             // Cristaux : couleur pure qui scintille (indépendante de la nuit)
@@ -326,7 +330,7 @@ LM.decor = (function () {
         _gen(ch) {
             const W = LM.world, h2 = W.hash2, h3 = W.hash3, S = C.SEED;
             const WRECKS = ['wrecks', 'wreckB', 'wreckC', 'wreckD'];
-            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], wrecks: [], wreckB: [], wreckC: [], wreckD: [], water: [] };
+            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], wrecks: [], wreckB: [], wreckC: [], wreckD: [], water: [], canopy: [], deadwood: [] };
             const lava = [], vents = [], crys = [];
             const data = ch.data, bx = ch.cx * CS, bz = ch.cz * CS;
             const survival = W.mode === 'survival';
@@ -337,7 +341,20 @@ LM.decor = (function () {
                 const x = bx + lx, z = bz + lz;
                 let y = yTop, id = 0;
                 for (; y > YMIN; y--) { id = data[(y - YMIN) * LAYER + lz * CS + lx]; if (id) break; }
-                if (!surfaces.has(id)) continue;
+                if (!surfaces.has(id)) {
+                    // 3.13 — Les arbres du monde restent les mêmes blocs ; on pose seulement des
+                    // touffes de feuilles arrondies par-dessus, pour casser la silhouette cubique.
+                    if ((id === ID.leaves || id === ID.apple_leaves) && h3(x, y, z, S + 9301) > 0.72) {
+                        const apple = id === ID.apple_leaves;
+                        const v = h3(x, y + 1, z, S + 9302);               // teinte propre à chaque touffe
+                        const sz = 1.2 + h3(x, y + 2, z, S + 9303) * 1.6;
+                        out.canopy.push(
+                            x + 0.15 + h3(x, y, z, S + 9304) * 0.7, y + 0.1 + h3(x, y, z, S + 9305) * 0.55, z + 0.15 + h3(x, y, z, S + 9306) * 0.7,
+                            h3(x, y, z, S + 9307) * 6.283, sz,
+                            (apple ? 0.34 : 0.1) + v * 0.14, (apple ? 0.3 : 0.32) + v * 0.2, (apple ? 0.1 : 0.09) + v * 0.08);
+                    }
+                    continue;
+                }
                 const top = y + 1;
                 const r = h2(x, z, S + 9100), r2 = h2(x, z, S + 9101), rot = h2(x, z, S + 9102) * 6.283;
                 const ox = x + 0.25 + h2(x, z, S + 9103) * 0.5, oz = z + 0.25 + h2(x, z, S + 9104) * 0.5;
@@ -399,14 +416,19 @@ LM.decor = (function () {
                 acc += forest ? 0.03 : 0.012;
                 if (r < acc) { const g = 0.6 + r2 * 0.35; out.bushes.push(ox, top - 0.05, oz, rot, 0.7 + r2 * 0.7, 0.22 * g, 0.55 * g, 0.18 * g); continue; }
                 acc += forest ? 0.016 : plains ? 0.004 : 0.002;
-                if (r < acc) {   // jeunes arbres de tailles variées (non solides)
+                if (r < acc) {   // arbres de tailles variées (non solides) ; un sur quarante est un géant
                     const autumn = h2(x, z, S + 9106) < 0.12;
                     const g = 0.75 + r2 * 0.3;
-                    out.trees.push(ox, top, oz, rot, 1.4 + r2 * 2.2, autumn ? 0.85 * g : 0.25 * g, autumn ? 0.45 * g : 0.6 * g, autumn ? 0.12 : 0.2 * g);
+                    const giant = h3(x, 21, z, S + 9107) > 0.975 && d2 > 32 * 32;
+                    const hgt = giant ? 6.5 + r2 * 3.5 : 1.4 + r2 * 2.2;
+                    out.trees.push(ox, top, oz, rot, hgt, autumn ? 0.85 * g : 0.25 * g, autumn ? 0.45 * g : 0.6 * g, autumn ? 0.12 : 0.2 * g);
                     continue;
                 }
                 acc += forest ? 0.008 : 0.003;
                 if (r < acc) { out.stumps.push(ox, top, oz, rot, 0.8 + r2 * 0.6); continue; }
+                // 3.13 — Sous-bois : branches mortes au sol (troncs couchés, très plats)
+                acc += forest ? 0.012 : 0.003;
+                if (r < acc) { out.deadwood.push(ox, top + 0.1, oz, rot, 0.5 + r2 * 0.85); continue; }
                 acc += biome === 'hills' || biome === 'mountains' ? 0.025 : 0.006;
                 if (r < acc) out.rocks.push(ox, top - 0.12, oz, rot, 0.4 + r2 * 1.1, 0.55, 0.55, 0.56);
             }
@@ -520,11 +542,23 @@ LM.decor = (function () {
         // ---------------- Envoi au GPU du décor proche ----------------
         _rebuild(px, pz) {
             const M = this.meshes, R = this.R, R2 = R * R, Rp2 = (R * 0.7) * (R * 0.7);
-            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0, wreckB: 0, wreckC: 0, wreckD: 0 };
+            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0, wreckB: 0, wreckC: 0, wreckD: 0, branches: 0 };
             let wq = 0;
             const wpos = M.water.geometry.attributes.position.array;
             const tile = M.plants.geometry.attributes.aTile.array;
             const em = this._emitters; em.lava.length = 0; em.vents.length = 0; em.crystals.length = 0;
+            // Pose inclinée : même rôle que put, mais l'objet peut pencher (arbres, branches)
+            const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+            const putTilt = (mesh, key, x, y, z, rot, tilt, sx, sy, sz) => {
+                const i = cnt[key];
+                if (i >= mesh.instanceMatrix.count) return -1;
+                _e.set(Math.sin(rot) * tilt, rot, Math.cos(rot) * tilt, 'YXZ');
+                _q.setFromEuler(_e);
+                _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz));
+                _m.toArray(mesh.instanceMatrix.array, i * 16);
+                cnt[key] = i + 1;
+                return i;
+            };
             const put = (mesh, key, x, y, z, rot, sx, sy, sz) => {
                 const i = cnt[key];
                 if (i >= mesh.instanceMatrix.count) return -1;
@@ -559,9 +593,46 @@ LM.decor = (function () {
                 solid(D.rocks, M.rocks, 'rocks', 8, (a, k) => color(M.rocks, put(M.rocks, 'rocks', a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 4] * 0.7, a[k + 4] * 0.85), a[k + 5], a[k + 6], a[k + 7]));
                 solid(D.bushes, M.bushes, 'bushes', 8, (a, k) => color(M.bushes, put(M.bushes, 'bushes', a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 4] * 0.8, a[k + 4]), a[k + 5], a[k + 6], a[k + 7]));
                 solid(D.trees, null, '', 8, (a, k) => {
-                    const hgt = a[k + 4];
-                    put(M.trunks, 'trunks', a[k], a[k + 1], a[k + 2], a[k + 3], 1, hgt, 1);
-                    color(M.crowns, put(M.crowns, 'crowns', a[k], a[k + 1] + hgt + 0.2, a[k + 2], a[k + 3], 0.45 + hgt * 0.32, 0.5 + hgt * 0.3, 0.45 + hgt * 0.32), a[k + 5], a[k + 6], a[k + 7]);
+                    const x = a[k], y = a[k + 1], z = a[k + 2], rot = a[k + 3], hgt = a[k + 4];
+                    const cr = a[k + 5], cg = a[k + 6], cb = a[k + 7];
+                    // Inclinaison : tirée de la position, donc toujours la même pour un arbre donné
+                    const tilt = (((x * 7.13 + z * 3.77) % 1) - 0.5) * 0.3;
+                    const lean = Math.sin(tilt) * hgt;
+                    const lx = Math.cos(rot) * lean * 0.55, lz = Math.sin(rot) * lean * 0.55;
+                    putTilt(M.trunks, 'trunks', x, y, z, rot, tilt, 0.9 + hgt * 0.06, hgt, 0.9 + hgt * 0.06);
+                    // Deux branches qui partent du haut du tronc
+                    const bn = hgt > 3.2 ? 3 : 2;
+                    for (let b = 0; b < bn; b++) {
+                        const ba = rot + b * 2.2 + hgt;
+                        const by = y + hgt * (0.58 + b * 0.13);
+                        putTilt(M.branches, 'branches', x + lx * 0.6 + Math.cos(ba) * 0.12, by, z + lz * 0.6 + Math.sin(ba) * 0.12,
+                            ba, 1.0 - b * 0.12, 1, hgt * (0.3 + (b % 2) * 0.08), 1);
+                    }
+                    // Trois couches de feuillage : large et sombre en bas, petite et claire en haut
+                    // teinte, rayon, hauteur, décalage vertical — le feuillage commence bien
+                    // au-dessus du sol pour que le tronc reste visible et la vue dégagée
+                    const layers = [
+                        [0.74, 0.46, 0.34, 0.14],
+                        [1.0, 0.37, 0.3, 0.34],
+                        [1.22, 0.26, 0.22, 0.52],
+                    ];
+                    for (let i = 0; i < layers.length; i++) {
+                        const [tint, rad, radY, up] = layers[i];
+                        const sx = 0.22 + hgt * rad, sy = 0.24 + hgt * radY;
+                        const ox = lx + Math.cos(rot + i * 2.4) * hgt * 0.07;
+                        const oz = lz + Math.sin(rot + i * 2.4) * hgt * 0.07;
+                        const idx2 = put(M.crowns, 'crowns', x + ox, y + hgt * (0.86 + up) + 0.1, z + oz, rot + i * 1.9, sx, sy, sx);
+                        // Un géant planté sur le joueur masquerait tout : on les tient à distance du camp
+                        color(M.crowns, idx2, Math.min(1, cr * tint), Math.min(1, cg * tint), Math.min(1, cb * tint));
+                    }
+                });
+                // Branches mortes couchées au sol
+                solid(D.deadwood || [], null, '', 5, (a, k) => {
+                    putTilt(M.branches, 'branches', a[k], a[k + 1], a[k + 2], a[k + 3], 1.53, 1, a[k + 4] * 1.6, 1);
+                });
+                solid(D.canopy || [], null, '', 8, (a, k) => {
+                    const sx = a[k + 4];
+                    color(M.crowns, put(M.crowns, 'crowns', a[k], a[k + 1], a[k + 2], a[k + 3], sx, sx * 0.72, sx), a[k + 5], a[k + 6], a[k + 7]);
                 });
                 solid(D.stumps, M.stumps, 'stumps', 5, (a, k) => put(M.stumps, 'stumps', a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 4], a[k + 4]));
                 solid(D.crystals, M.crystals, 'crystals', 8, (a, k) => color(M.crystals, put(M.crystals, 'crystals', a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 4], a[k + 4]), a[k + 5], a[k + 6], a[k + 7]));
@@ -673,7 +744,7 @@ LM.decor = (function () {
             const shapes = this._hzShapes();
             this._hz = shapes.map((parts) => {
                 const m = new THREE.InstancedMesh(tiltedBoxes(parts),
-                    new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), 14);
+                    new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: 0x4a4038, emissiveIntensity: 0.3 }), 18);
                 m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
                 m.frustumCulled = false;
                 m.count = 0;
@@ -693,16 +764,16 @@ LM.decor = (function () {
                 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
                 for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) {
                     const pick = W.hash2(i, j, C.SEED + 8801);
-                    if (pick > 0.5) continue;                                   // une case sur deux porte un monument
+                    if (pick > 0.62) continue;                                  // 3.13 : horizon mieux peuplé
                     const kind = Math.floor(W.hash3(i, j, 1, C.SEED + 8802) * this._hz.length) % this._hz.length;
                     const x = i * STEP + (W.hash2(i, j, C.SEED + 8803) - 0.5) * STEP * 0.6;
                     const z = j * STEP + (W.hash2(j, i, C.SEED + 8804) - 0.5) * STEP * 0.6;
                     if (Math.hypot(x, z) < 90) continue;                        // on laisse le camp dégagé
                     if (Math.abs(x) > C.WORLD_RADIUS || Math.abs(z) > C.WORLD_RADIUS) continue;
                     const mesh = this._hz[kind];
-                    if (counts[kind] >= 14) continue;
+                    if (counts[kind] >= 18) continue;
                     const y = W.terrainHeight(Math.round(x), Math.round(z)) + W.heightOffset;
-                    const s = 0.9 + W.hash2(i + 5, j - 3, C.SEED + 8805) * 1.1;
+                    const s = 0.95 + W.hash2(i + 5, j - 3, C.SEED + 8805) * 1.35;   // 3.13 : tailles plus variées
                     q.setFromAxisAngle(v.set(0, 1, 0), W.hash2(i - 2, j + 7, C.SEED + 8806) * 6.283);
                     m4.compose(v.set(x, y - 2, z), q, sc.set(s, s * (0.85 + W.hash2(i, j, C.SEED + 8807) * 0.5), s));
                     mesh.setMatrixAt(counts[kind]++, m4);
@@ -710,7 +781,7 @@ LM.decor = (function () {
                 this._hz.forEach((mesh, i) => { mesh.count = counts[i]; mesh.instanceMatrix.needsUpdate = true; });
             }
             // Les monuments se fondent dans la brume du moment : ils appartiennent au décor, pas au premier plan
-            for (const mesh of this._hz) mesh.material.color.setHex(0xffffff).lerp(fog, 0.7);
+            for (const mesh of this._hz) mesh.material.color.setHex(0xffffff).lerp(fog, 0.62);   // 3.13 : silhouettes plus lisibles, mais fondues dans le lointain
         },
 
         // ---------------- 3.11 : feu de camp ----------------
@@ -754,6 +825,165 @@ LM.decor = (function () {
             g.add(light);
             this.scene.add(g);
             this._fire = { g, flames, light, x: fx, y: gy, z: fz, t: 0 };
+        },
+        // 3.13 — Vie du camp : caisses, tonneaux, sacs, linge tendu, outils, et quelques poules
+        // qui marchent. Décor pur : rien de solide, aucune collision, aucun effet de jeu.
+        // 3.13 — Cristaux géants : des repères de Lorenite de 10 à 20 blocs, posés sur une grille
+        // large dans les zones cristallines. Ce sont des décors (aucun bloc, aucune sauvegarde touchée).
+        GC_STEP: 96,
+        _initGiant() {
+            const parts = [];
+            const shard = (x, z, w, h, rx, rz) => parts.push({ x, y: h / 2, z, w, h, d: w, rx, rz, c: '#e7a63c' });
+            shard(0, 0, 1.0, 3.4, 0, 0);
+            shard(0.5, 0.3, 0.62, 2.3, 0.05, -0.16);
+            shard(-0.55, 0.15, 0.5, 1.8, -0.04, 0.2);
+            shard(0.1, -0.55, 0.42, 1.4, 0.18, 0.06);
+            const geo = tiltedBoxes(parts);
+            const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xc07a1c, emissiveIntensity: 0.5 });
+            this._gc = new THREE.InstancedMesh(geo, mat, 10);
+            this._gc.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            this._gc.frustumCulled = false;
+            this._gc.count = 0;
+            this.scene.add(this._gc);
+            this._gcLight = new THREE.PointLight(0xffb43c, 0, 26, 1.7);
+            this.scene.add(this._gcLight);
+            this._gcList = [];
+            this._gcCell = null;
+        },
+        _updateGiant(dt, P) {
+            if (!this._gc) this._initGiant();
+            const W = LM.world, STEP = this.GC_STEP;
+            const ci = Math.round(P.x / STEP), cj = Math.round(P.z / STEP);
+            if (this._gcCell !== ci + ',' + cj) {
+                this._gcCell = ci + ',' + cj;
+                const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+                let n = 0; this._gcList.length = 0;
+                for (let i = ci - 2; i <= ci + 2 && n < 10; i++) for (let j = cj - 2; j <= cj + 2 && n < 10; j++) {
+                    const x = Math.round(i * STEP + (W.hash2(i, j, C.SEED + 8901) - 0.5) * STEP * 0.7);
+                    const z = Math.round(j * STEP + (W.hash2(j, i, C.SEED + 8902) - 0.5) * STEP * 0.7);
+                    if (Math.hypot(x, z) < 70) continue;                       // pas au camp
+                    if (W.getZone(x, z) !== 'crystal') continue;               // uniquement en terre de Lorenite
+                    if (W.isWater && W.isWater(x, z)) continue;
+                    const y = W.terrainHeight(x, z) + W.heightOffset;
+                    const s = 3.0 + W.hash2(i + 3, j - 1, C.SEED + 8903) * 3.2;   // ~10 à 20 blocs de haut
+                    q.setFromAxisAngle(v.set(0, 1, 0), W.hash2(i - 4, j + 2, C.SEED + 8904) * 6.283);
+                    m4.compose(v.set(x, y - 1.5, z), q, sc.set(s * 0.8, s, s * 0.8));
+                    this._gc.setMatrixAt(n++, m4);
+                    this._gcList.push(x, y + s * 2.2, z);
+                }
+                this._gc.count = n;
+                this._gc.instanceMatrix.needsUpdate = true;
+            }
+            // Pulsation : la lumière suit le cristal le plus proche et respire lentement
+            const L = this._gcLight, list = this._gcList;
+            let bd = 1e9, bi = -1;
+            for (let k = 0; k < list.length; k += 3) {
+                const d = Math.hypot(list[k] - P.x, list[k + 2] - P.z);
+                if (d < bd) { bd = d; bi = k; }
+            }
+            this._gcT = (this._gcT || 0) + dt;
+            if (bi >= 0 && bd < 46) {
+                L.position.set(list[bi], list[bi + 1] - 2, list[bi + 2]);
+                L.intensity = (1.5 + Math.sin(this._gcT * 1.6) * 0.75) * Math.max(0, 1 - bd / 46);
+            } else L.intensity = 0;
+            if (this._gc.material.emissiveIntensity !== undefined)
+                this._gc.material.emissiveIntensity = 0.42 + Math.sin(this._gcT * 1.6) * 0.16;
+        },
+        _initCampLife() {
+            this._camp = null;
+            if (LM.world.mode !== 'survival') return;
+            const W = LM.world, B = W.base;
+            const gy = W.groundAt(B.x, B.z);
+            if (gy === null) return;
+            const g = new THREE.Group();
+            const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+            const box = (w, h, d, c, x, y, z, ry) => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c));
+                m.position.set(x, y, z); if (ry) m.rotation.y = ry; g.add(m); return m;
+            };
+            const at = (dx, dz) => { const y = W.groundAt(B.x + dx, B.z + dz); return y === null ? gy : y; };
+            // caisses et tonneaux empilés contre l'atelier
+            const crates = [[5.5, -3.5, 0.3], [6.3, -3.1, 0.9], [5.8, -4.4, 0.1], [-6.2, 2.6, 0.5], [-5.4, 3.3, 1.1]];
+            for (const [dx, dz, r] of crates) {
+                const y = at(dx, dz), h = 0.55 + (r % 0.3);
+                box(0.72, h, 0.72, 0x8a6338, B.x + dx, y + h / 2, B.z + dz, r);
+                box(0.76, 0.07, 0.12, 0x5f4426, B.x + dx, y + h * 0.62, B.z + dz, r);
+            }
+            for (const [dx, dz] of [[6.9, -4.6], [-6.8, 1.6], [4.2, 5.4]]) {
+                const y = at(dx, dz);
+                const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.86, 8), lam(0x7a5430));
+                b.position.set(B.x + dx, y + 0.43, B.z + dz); g.add(b);
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 8), lam(0x4a4a50));
+                ring.position.set(B.x + dx, y + 0.6, B.z + dz); g.add(ring);
+            }
+            // sacs de toile affaissés
+            for (const [i, [dx, dz]] of [[5.1, 4.6], [5.6, 5.2], [-4.6, -5.2]].entries()) {
+                const y = at(dx, dz);
+                box(0.52, 0.46, 0.4, 0xa88c60, B.x + dx, y + 0.23, B.z + dz, i * 0.6);        // ballot
+                box(0.3, 0.16, 0.26, 0x967b53, B.x + dx, y + 0.53, B.z + dz, i * 0.6 + 0.3);  // col replié
+            }
+            // outils appuyés : une pelle et une hache
+            const tool = (dx, dz, a, c) => {
+                const y = at(dx, dz);
+                const t = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 1.3, 5), lam(0x6b4a2b));
+                t.position.set(B.x + dx, y + 0.62, B.z + dz); t.rotation.z = a; g.add(t);
+                const hd = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.08), lam(c));
+                hd.position.set(B.x + dx - Math.sin(a) * 0.62, y + 1.2, B.z + dz); hd.rotation.z = a; g.add(hd);
+            };
+            tool(-5.9, -2.4, 0.22, 0x9aa0a8); tool(-6.3, -1.7, -0.18, 0x8d939b);
+            // linge tendu entre deux piquets
+            const lx = B.x - 2.6, lz = B.z - 6.4, ly = at(-2.6, -6.4);
+            for (const dx of [-2.2, 2.2]) box(0.12, 2.1, 0.12, 0x6b4a2b, lx + dx, ly + 1.05, lz, 0);
+            box(4.4, 0.04, 0.04, 0x8a7b5e, lx, ly + 2.0, lz, 0);
+            const clothC = [0xb4603a, 0x7d8a6a, 0xa89363, 0x6f6f7d];
+            for (let i = 0; i < 4; i++) {
+                const c = box(0.62, 0.72 + (i % 2) * 0.2, 0.03, clothC[i], lx - 1.5 + i * 1.0, ly + 1.62 - (i % 2) * 0.1, lz, 0);
+                c.userData.sway = i;
+            }
+            // poules : un corps, une tête, une crête ; elles marchent en petits cercles
+            const hens = [];
+            for (let i = 0; i < 4; i++) {
+                const h = new THREE.Group();
+                const skin = i === 3 ? 0xd8c9a8 : 0xefe6d4;
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.24), lam(skin)); h.add(body);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.16), lam(skin));
+                tail.position.set(-0.2, 0.08, 0); tail.rotation.z = 0.5; h.add(tail);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.15), lam(skin));
+                head.position.set(0.2, 0.19, 0); h.add(head);
+                for (const sgn of [-1, 1]) {
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.05), lam(0xe0a63a));
+                    leg.position.set(0.02, -0.19, sgn * 0.07); h.add(leg);
+                }
+                const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.04), lam(0xcc3a2a));
+                comb.position.set(0.2, 0.31, 0); h.add(comb);
+                const beak = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.05), lam(0xe0a63a));
+                beak.position.set(0.31, 0.17, 0); h.add(beak);
+                g.add(h);
+                hens.push({ g: h, a: i * 1.6, r: 2.2 + i * 0.7, sp: 0.32 + i * 0.07, cx: B.x + 3.5 - i * 2.2, cz: B.z + 5.0 - i * 1.4 });
+            }
+            this.scene.add(g);
+            this._camp = { g, hens, cloth: g.children.filter(c => c.userData.sway !== undefined), t: 0, base: B, gy };
+        },
+        _updateCampLife(dt, P) {
+            if (this._camp === undefined || (this._camp === null && (this._campRetry = (this._campRetry || 0) + dt) > 2)) {
+                this._campRetry = 0; this._initCampLife();
+            }
+            const c = this._camp;
+            if (!c) return;
+            const near = Math.hypot(P.x - c.base.x, P.z - c.base.z) < 56;
+            c.g.visible = near;
+            if (!near) return;
+            c.t += dt;
+            for (const cl of c.cloth) cl.rotation.x = Math.sin(c.t * 1.1 + cl.userData.sway) * 0.16;
+            const W = LM.world;
+            for (const h of c.hens) {
+                h.a += dt * h.sp;
+                const x = h.cx + Math.cos(h.a) * h.r, z = h.cz + Math.sin(h.a) * h.r;
+                const gy = W.groundAt(x, z);
+                h.g.position.set(x, (gy === null ? c.gy : gy) + 0.33 + Math.abs(Math.sin(c.t * 7 + h.a)) * 0.04, z);
+                h.g.rotation.y = -h.a - 1.57;
+                h.g.children[2].rotation.z = Math.sin(c.t * 3 + h.a) * 0.25;   // la tête picore
+            }
         },
         _updateCampfire(dt, P) {
             if (this._fire === undefined || (this._fire === null && (this._fireRetry = (this._fireRetry || 0) + dt) > 2)) {
@@ -1087,6 +1317,28 @@ LM.decor = (function () {
                     p.s = 0.13 + rnd() * 0.06; const au = rnd() < 0.35; p.r = au ? 0.85 : 0.35; p.g = au ? 0.5 : 0.62; p.b = 0.15; p.a = 0.95;
                 });
                 // Papillons le jour (plaines, forêts)
+                // 3.13 — Pollen : de fines poussières dorées montent dans les rais de lumière, le jour.
+                if (day > 0.35 && (biome === 'forest' || biome === 'plains') && !zone) emit('pollen', 7, A.glow, (p) => {
+                    p.kind = 0; p.max = 5 + rnd() * 4;
+                    p.x = P.x + (rnd() - 0.5) * 22; p.z = P.z + (rnd() - 0.5) * 22; p.y = P.y - 1 + rnd() * 5;
+                    p.vx = (rnd() - 0.5) * 0.25; p.vy = 0.1 + rnd() * 0.22; p.vz = (rnd() - 0.5) * 0.25;
+                    p.s = 0.045 + rnd() * 0.04; p.r = 1; p.g = 0.88; p.b = 0.5; p.a = 0.5 * day;
+                });
+                // 3.13 — Terres de Lorenite : poussière d'or en suspension et éclats qui montent
+                if (zone === 'crystal') {
+                    emit('gdust', 9, A.glow, (p) => {
+                        p.kind = 0; p.max = 6 + rnd() * 4;
+                        p.x = P.x + (rnd() - 0.5) * 24; p.z = P.z + (rnd() - 0.5) * 24; p.y = P.y - 2 + rnd() * 7;
+                        p.vx = (rnd() - 0.5) * 0.3; p.vy = 0.12 + rnd() * 0.3; p.vz = (rnd() - 0.5) * 0.3;
+                        p.s = 0.06 + rnd() * 0.06; p.r = 1; p.g = 0.76; p.b = 0.3; p.a = 0.75;
+                    });
+                    emit('gshard', 2.2, A.glow, (p) => {
+                        p.kind = 0; p.max = 7 + rnd() * 3;
+                        p.x = P.x + (rnd() - 0.5) * 18; p.z = P.z + (rnd() - 0.5) * 18; p.y = P.y + rnd() * 4;
+                        p.vx = (rnd() - 0.5) * 0.12; p.vy = 0.18 + rnd() * 0.16; p.vz = (rnd() - 0.5) * 0.12;
+                        p.s = 0.17 + rnd() * 0.1; p.r = 1; p.g = 0.84; p.b = 0.42; p.a = 0.9;
+                    });
+                }
                 if (day > 0.5 && (biome === 'plains' || biome === 'forest') && !zone) emit('bfly', 0.9, A.soft, (p) => {
                     p.kind = 2; p.max = 10 + rnd() * 6;
                     p.x = P.x + (rnd() - 0.5) * 24; p.z = P.z + (rnd() - 0.5) * 24; p.y = ground(p.x, p.z) + 0.6 + rnd() * 1.2; p.by = p.y;
@@ -1237,7 +1489,7 @@ LM.decor = (function () {
             if (this._army === undefined) this._initArmy();        // 3.8 : l'armée du champ de bataille
             if (!ctx.paused) {
                 this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night);
-                this._updateCampfire(dt, P); this._updatePortalFx(dt, P);
+                this._updateCampfire(dt, P); this._updatePortalFx(dt, P); this._updateCampLife(dt, P); this._updateGiant(dt, P);
                 this._updateHorizon(P, ctx.fog);
             }
             const h = window.innerHeight || 720;
@@ -1255,6 +1507,7 @@ LM.decor = (function () {
             if (this._army) { this.scene.remove(this._army.foot); this.scene.remove(this._army.horse); }
             if (this._dust) { this.scene.remove(this._dust); this._dust.geometry.dispose(); this._dust.material.dispose(); this._dust = null; }
             if (this._fire) { this.scene.remove(this._fire.g); }
+            if (this._camp) { this.scene.remove(this._camp.g); this._camp = undefined; }
             this._fire = undefined;
             this._army = undefined;                 // 3.8 : l'armée est reconstruite pour le nouveau monde
             if (this._ready) this._initLandmarks();

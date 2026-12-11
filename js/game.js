@@ -298,7 +298,7 @@ LM.game = {
         }
         this.dayTime = num(d.dayTime, LM.CFG.START_TIME) % 1;
         this.cycleAuto = d.cycleAuto !== undefined ? !!d.cycleAuto : true;
-        this.weather = ['clear', 'rain', 'storm', 'dust', 'ash'].includes(d.weather) ? d.weather : 'clear';
+        this.weather = ['clear', 'rain', 'storm', 'dust', 'ash', 'cloudy', 'fog'].includes(d.weather) ? d.weather : 'clear';
     },
 
     _spawnPoint() {
@@ -495,7 +495,7 @@ LM.game = {
         $('btn-night').addEventListener('click', () => this.setTime(0.95));
         $('btn-cycle').addEventListener('click', () => { this.cycleAuto = !this.cycleAuto; this._refreshPauseMenu(); this._saveSoon(); });
         $('play-bonus').addEventListener('click', () => this.claimPlayBonus());
-        $('btn-weather').addEventListener('click', () => { const o = ['clear', 'dust', 'rain', 'ash', 'storm']; this.weather = o[(o.indexOf(this.weather) + 1) % 3]; LM.ui.toast(LM.t('weather.' + this.weather)); });
+        $('btn-weather').addEventListener('click', () => { const o = ['clear', 'cloudy', 'fog', 'dust', 'rain', 'ash', 'storm']; this.weather = o[(o.indexOf(this.weather) + 1) % o.length]; LM.ui.toast(LM.t('weather.' + this.weather)); });
         $('btn-reset').addEventListener('click', () => {
             LM.ui.confirm(LM.t('pause.resetConfirm', { mode: LM.t('mode.' + this.mode) }), () => {
                 LM.save.resetMode(this.mode);
@@ -1865,7 +1865,11 @@ LM.game = {
             this.weatherTimer = 90 + Math.random() * 150;
             const r = Math.random();
             // 3.11 : le monde est sec et brûlé — la poussière et les cendres sont aussi fréquentes que la pluie
-            this.weather = r < 0.46 ? 'clear' : r < 0.62 ? 'dust' : r < 0.76 ? 'rain' : r < 0.88 ? 'ash' : 'storm';
+            // 3.13 : la brume ne tombe qu'au petit matin ; sinon ciel clair, couvert, poussière, pluie…
+            const dawn = this.dayTime > 0.2 && this.dayTime < 0.33;
+            this.weather = dawn && r < 0.45 ? 'fog'
+                : r < 0.34 ? 'clear' : r < 0.52 ? 'cloudy' : r < 0.65 ? 'dust'
+                : r < 0.78 ? 'rain' : r < 0.9 ? 'ash' : 'storm';
         }
     },
 
@@ -1878,24 +1882,104 @@ LM.game = {
         this.skyDome.renderOrder = -1;
         this.scene.add(this.skyDome);
         // Nuages : toutes les parties dans un seul InstancedMesh (1 appel de dessin au lieu de ~64)
-        this._cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
+        // 3.13 : un nuage vu par en dessous restait noir (Lambert sans lumière au-dessous).
+        // L'émissif garde le volume du dessus tout en éclairant la face cachée.
+        this._cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.72, transparent: true, opacity: 0.92, fog: false });
         this._cloudData = [];
         const parts = [];
-        for (let i = 0; i < 16; i++) {
-            const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < 26; i++) {
+            const high = i % 4 === 0;                      // quelques nuages plus hauts et plus fins
+            const n = high ? 2 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 4);
             const list = [];
             for (let k = 0; k < n; k++) {
                 list.push({ sx: 6 + Math.random() * 6, sy: 3 + Math.random() * 1.5, sz: 4 + Math.random() * 4,
                             x: k * 4 - n * 2 + Math.random() * 2, y: Math.random() * 0.8, z: Math.random() * 2 });
             }
+            if (high) list.forEach(q => { q.sy *= 0.5; q.sx *= 1.1; q.sz *= 1.1; });
             parts.push(...list);
-            this._cloudData.push({ parts: list, ox: (Math.random() * 2 - 1) * 110, oz: (Math.random() * 2 - 1) * 110, y: 58 + Math.random() * 10 });
+            this._cloudData.push({ parts: list, high, ox: (Math.random() * 2 - 1) * 130, oz: (Math.random() * 2 - 1) * 130,
+                                   y: high ? 74 + Math.random() * 10 : 56 + Math.random() * 12 });
         }
         this.clouds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this._cloudMat, parts.length);
         this.clouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.clouds.frustumCulled = false;
         this._m4 = new THREE.Matrix4();
         this.scene.add(this.clouds);
+        this._buildStars();
+        this._buildSunMoon();
+    },
+
+    // 3.13 — Étoiles : un champ fixe sur la voûte, plus dense le long d'une bande
+    // (Voie lactée) ; elles scintillent par petits groupes, sans coût de calcul notable.
+    _buildStars() {
+        const n = LM.platform.isTouch ? 420 : 900;
+        const pos = new Float32Array(n * 3), siz = new Float32Array(n);
+        const R = 285;
+        for (let i = 0; i < n; i++) {
+            // 45 % des étoiles suivent la bande de la Voie lactée
+            const band = i % 100 < 45;
+            let v, u = Math.random() * Math.PI * 2;
+            if (band) {
+                const t = Math.random() * Math.PI * 2;
+                const w = (Math.random() + Math.random() + Math.random() - 1.5) * 0.17;   // bande floue
+                const x = Math.cos(t), z = Math.sin(t) * 0.75, y = Math.sin(t) * 0.55 + w * 2.4;
+                const l = Math.hypot(x, y + w, z) || 1;
+                pos[i * 3] = x / l * R; pos[i * 3 + 1] = Math.abs((y + w) / l) * R * 0.9 + 12; pos[i * 3 + 2] = z / l * R;
+                siz[i] = 0.5 + Math.random() * 1.1;
+            } else {
+                v = Math.acos(Math.random() * 0.97);            // au-dessus de l'horizon
+                pos[i * 3] = Math.sin(v) * Math.cos(u) * R;
+                pos[i * 3 + 1] = Math.cos(v) * R * 0.92 + 10;
+                pos[i * 3 + 2] = Math.sin(v) * Math.sin(u) * R;
+                siz[i] = 0.7 + Math.random() * 1.9;
+            }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('aSize', new THREE.BufferAttribute(siz, 1));
+        const mat = new THREE.ShaderMaterial({
+            uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 } },
+            transparent: true, depthWrite: false, fog: false,
+            blending: THREE.AdditiveBlending,
+            vertexShader: `attribute float aSize; uniform float uTime; varying float vT;
+                void main() {
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    // scintillement : chaque étoile a sa propre phase, tirée de sa position
+                    float ph = position.x * 0.7 + position.z * 1.3;
+                    vT = 0.62 + 0.38 * sin(uTime * 1.7 + ph);
+                    gl_PointSize = aSize * (1.0 + vT * 0.55) * 2.2;
+                    gl_Position = projectionMatrix * mv;
+                }`,
+            fragmentShader: `uniform float uOpacity; varying float vT;
+                void main() {
+                    vec2 d = gl_PointCoord - 0.5;
+                    float a = smoothstep(0.5, 0.06, length(d));
+                    gl_FragColor = vec4(vec3(1.0, 0.97, 0.92), a * vT * uOpacity);
+                }`,
+        });
+        this.stars = new THREE.Points(g, mat);
+        this.stars.renderOrder = -1;
+        this.stars.frustumCulled = false;
+        this.scene.add(this.stars);
+    },
+
+    // Soleil et lune visibles dans le ciel, accrochés à la course du jour
+    _buildSunMoon() {
+        const disc = (r, seg) => new THREE.CircleGeometry(r, seg);
+        this.sunDisc = new THREE.Mesh(disc(11, 20), new THREE.MeshBasicMaterial({ color: 0xfff1c0, fog: false, transparent: true, depthWrite: false }));
+        this.sunGlow = new THREE.Mesh(disc(26, 20), new THREE.MeshBasicMaterial({ color: 0xffc766, fog: false, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+        // Lune : disque clair plus quelques cratères posés dessus
+        const moon = new THREE.Group();
+        moon.add(new THREE.Mesh(disc(8.5, 20), new THREE.MeshBasicMaterial({ color: 0xe8e4d8, fog: false, transparent: true, depthWrite: false })));
+        const crater = new THREE.MeshBasicMaterial({ color: 0xc3bfb2, fog: false, transparent: true, depthWrite: false });
+        [[-2.4, 1.8, 2.1], [2.2, 2.6, 1.3], [1.1, -2.4, 1.7], [-3.1, -2.2, 1.0], [3.4, -0.6, 0.9]].forEach(([x, y, r]) => {
+            const c = new THREE.Mesh(disc(r, 10), crater);
+            c.position.set(x, y, 0.1);
+            moon.add(c);
+        });
+        this.moonDisc = moon;
+        this.moonGlow = new THREE.Mesh(disc(19, 18), new THREE.MeshBasicMaterial({ color: 0x9fb4d8, fog: false, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
+        for (const o of [this.sunGlow, this.sunDisc, this.moonGlow, this.moonDisc]) { o.renderOrder = -1; o.frustumCulled = false; this.scene.add(o); }
     },
 
     // Oiseaux qui tournent autour du joueur ; yeux rouges la nuit
@@ -1904,8 +1988,10 @@ LM.game = {
         // Plumage clair et bec orange : de vrais oiseaux, plus des blocs noirs qui flottent.
         const N = 12;
         this._birdEyeMat = new THREE.MeshBasicMaterial({ color: 0x111111, fog: false });
-        const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-        const wingMat = new THREE.MeshLambertMaterial({ color: 0xc9ced8, side: THREE.DoubleSide });
+        // 3.13 : vus d'en dessous, les oiseaux restaient noirs (face non éclairée). L'émissif
+        // leur garde un ventre clair, comme pour les nuages.
+        const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x9aa3b2, emissiveIntensity: 0.65 });
+        const wingMat = new THREE.MeshLambertMaterial({ color: 0xc9ced8, side: THREE.DoubleSide, emissive: 0x8f98a8, emissiveIntensity: 0.6 });
         // corps + tête + bec fusionnés en une géométrie à couleurs par sommet
         const parts = [
             [new THREE.BoxGeometry(0.5, 0.35, 0.9), 0, 0, 0, 0xe9ecf2],
@@ -1984,13 +2070,17 @@ LM.game = {
         }
         col.needsUpdate = true;
         // Nuages teintés par le ciel (plus sombres la nuit, plus gris sous la pluie)
-        this._cloudMat.color.copy(horizon).lerp(this._white || (this._white = new THREE.Color(0xffffff)), 0.75);
+        const heavy = this.weather === 'cloudy' || this.weather === 'rain' || this.weather === 'storm' || this.weather === 'fog';
+        this._cloudMat.color.copy(horizon).lerp(this._white || (this._white = new THREE.Color(0xffffff)), heavy ? 0.5 : 0.75);
+        this._cloudMat.opacity += ((heavy ? 0.97 : 0.86) - this._cloudMat.opacity) * Math.min(1, dt);
+        this._cloudMat.emissive.copy(this._cloudMat.color);
+        this._cloudMat.emissiveIntensity = 0.62 + (this._dayF || 0) * 0.18;
         const wind = (this.weather === 'storm' ? 4 : 2) * dt;
         let n = 0;
         const m = this._m4;
         for (const d of this._cloudData) {
-            d.ox += wind;
-            if (d.ox > 110) d.ox -= 220;
+            d.ox += d.high ? wind * 1.5 : wind;
+            if (d.ox > 130) d.ox -= 260;
             const cx = P.x + d.ox, cz = P.z + d.oz;
             for (const p of d.parts) {
                 m.makeScale(p.sx, p.sy, p.sz).setPosition(cx + p.x, d.y + p.y, cz + p.z);
@@ -1998,6 +2088,42 @@ LM.game = {
             }
         }
         this.clouds.instanceMatrix.needsUpdate = true;
+        this._updateSunMoon(P, dt);
+    },
+
+    // Place le soleil et la lune sur leur arc, règle leur éclat et celui des étoiles
+    _updateSunMoon(P, dt) {
+        const angle = (this.dayTime - 0.25) * Math.PI * 2;
+        const sunH = Math.sin(angle), day = this._dayF || 0;
+        const R = 250, cam = this.camera;
+        const place = (o, a) => {
+            o.position.set(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R * 0.78, P.z + 60);
+            o.lookAt(cam.position);
+        };
+        place(this.sunDisc, angle); place(this.sunGlow, angle);
+        place(this.moonDisc, angle + Math.PI); place(this.moonGlow, angle + Math.PI);
+        // Couvert nuageux : le disque s'estompe derrière les nuages
+        const veil = this.weather === 'storm' ? 0.08 : this.weather === 'rain' ? 0.3
+            : this.weather === 'cloudy' ? 0.42 : this.weather === 'fog' ? 0.5
+            : this.weather === 'ash' || this.weather === 'dust' ? 0.45 : 1;
+        const vis = Math.max(0, Math.min(1, sunH * 3 + 0.35));
+        this.sunDisc.material.opacity = vis * veil;
+        this.sunGlow.material.opacity = vis * veil * 0.38;
+        // Au ras de l'horizon, le soleil rougit
+        this.sunDisc.material.color.setHSL(0.11 - (1 - Math.min(1, Math.max(0, sunH * 4))) * 0.08, 0.6, 0.78);
+        this.sunGlow.material.color.copy(this.sunDisc.material.color);
+        this.sunDisc.visible = this.sunGlow.visible = vis > 0.01;
+        const mv = Math.max(0, Math.min(1, -sunH * 3 + 0.35));
+        this.moonDisc.visible = this.moonGlow.visible = mv > 0.01;
+        this.moonDisc.children.forEach(c => { c.material.opacity = mv * Math.max(0.25, veil); });
+        this.moonGlow.material.opacity = mv * 0.2 * veil;
+        if (this.stars) {
+            const u = this.stars.material.uniforms;
+            u.uTime.value += dt;
+            u.uOpacity.value += (Math.max(0, 1 - day * 2.1) * (0.35 + veil * 0.65) - u.uOpacity.value) * Math.min(1, dt * 2);
+            this.stars.position.copy(P);
+            this.stars.visible = u.uOpacity.value > 0.01;
+        }
     },
 
     _updateSky(dt) {
@@ -2007,7 +2133,8 @@ LM.game = {
         const day = Math.max(0, Math.min(1, sunH * 1.6 + 0.15));
         this._dayF = day;
         const wf = this.weather === 'storm' ? 0.55 : this.weather === 'rain' ? 0.75
-            : this.weather === 'dust' ? 0.7 : this.weather === 'ash' ? 0.8 : 1;
+            : this.weather === 'dust' ? 0.7 : this.weather === 'ash' ? 0.8
+            : this.weather === 'cloudy' ? 0.82 : this.weather === 'fog' ? 0.78 : 1;
         this.sun.position.set(P.x + Math.cos(angle) * 80, P.y + sunH * 80, P.z + 30);
         this.sun.target.position.set(P.x, P.y, P.z);
         this.sun.intensity = (0.05 + day * 0.5) * wf;
@@ -2046,6 +2173,15 @@ LM.game = {
         const zone = LM.world.getZone(P.x, P.z);
         const haze = this._haze || (this._haze = new THREE.Color());
         const fog = this.scene.fog.color.copy(sky);
+        // 3.13 — Brume : l'air blanchit et se referme, mais jamais au point de cacher un ennemi proche
+        const rd = this.settings.renderDistance;
+        const mist = this.weather === 'fog' ? 1 : this.weather === 'cloudy' ? 0.3 : 0;
+        this._mistF = (this._mistF || 0) + (mist - (this._mistF || 0)) * Math.min(1, dt * 0.5);
+        if (this._mistF > 0.01) {
+            fog.lerp(this._mistC || (this._mistC = new THREE.Color(0xcdbfa8)), this._mistF * 0.5);
+            this.scene.fog.near = rd * (0.45 - this._mistF * 0.24);
+            this.scene.fog.far = rd * (1 - this._mistF * 0.38);
+        } else { this.scene.fog.near = rd * 0.45; this.scene.fog.far = rd; }
         if (zone === 'volcano') { haze.setHex(0x6b2a10); fog.lerp(haze, 0.55); }
         else if (zone === 'crystal') { haze.setHex(0xb07020); fog.lerp(haze, 0.42); }   // air chargé de Lorenite
         else if (P.y < LM.world.surfaceHeight(P.x, P.z) - 6) { haze.setHex(0x2a1b10); fog.lerp(haze, 0.45); }   // sous terre

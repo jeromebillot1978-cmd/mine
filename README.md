@@ -35,6 +35,32 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.13 — un monde vivant
+
+Passe purement visuelle : aucun bloc, aucune recette, aucun combat, aucune sauvegarde n'est touché.
+Seuls `js/decor.js`, `js/game.js`, les langues et le numéro de version changent — la génération du
+monde (`js/world.js`) est inchangée, donc les mondes déjà créés restent identiques.
+
+- **Arbres** — les arbres décoratifs passent d'un tronc + une boule à un tronc évasé (racines
+  apparentes), deux ou trois branches visibles et trois couches de feuillage de teintes différentes
+  (sombre et large en bas, claire et petite en haut). Chaque arbre penche légèrement, selon sa
+  position. Un arbre sur quarante est un géant de 6 à 10 blocs ; ils ne poussent jamais près du camp.
+- **Canopées en blocs** — les arbres du monde gardent exactement les mêmes blocs, mais reçoivent
+  par-dessus des touffes de feuilles arrondies qui cassent la silhouette cubique.
+- **Ciel** — soleil et lune visibles (la lune a ses cratères), champ de 900 étoiles dont une bande
+  de Voie lactée, scintillement par petits groupes, nuages plus nombreux sur deux hauteurs.
+  Les dessous des nuages et des oiseaux ne sont plus noirs.
+- **Météo** — deux temps visuels de plus : ciel couvert et brume du matin (la brume ne tombe qu'au
+  lever du jour et ne cache jamais un ennemi proche). Aucun effet sur le jeu.
+- **Lorenite** — cristaux géants de 10 à 20 blocs plantés dans les terres cristallines comme points
+  de repère, avec une lumière qui pulse ; poussière d'or en suspension et éclats qui montent.
+- **Sol et sous-bois** — branches mortes couchées en forêt, en plus des champignons, fougères et
+  touffes d'herbe déjà présents.
+- **Vie du camp** — caisses, tonneaux, ballots, outils appuyés, linge tendu qui ondule, et quatre
+  poules qui marchent, picorent et font le tour du camp. Décor pur : rien de solide.
+- **Pollen** — de fines poussières dorées montent dans la lumière du jour, en forêt et en plaine.
+- **Horizon** — monuments plus nombreux et mieux lisibles, toujours fondus dans la brume du lointain.
+
 ## Nouveautés 3.12 — un univers reconnaissable : la corruption Lorenite
 
 Aucune mécanique, aucune économie, aucun combat, aucune quête touchés. Les mondes déjà créés gardent leur sol : tout est tiré de la graine.
