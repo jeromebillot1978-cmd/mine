@@ -298,7 +298,7 @@ LM.game = {
         }
         this.dayTime = num(d.dayTime, LM.CFG.START_TIME) % 1;
         this.cycleAuto = d.cycleAuto !== undefined ? !!d.cycleAuto : true;
-        this.weather = ['clear', 'rain', 'storm'].includes(d.weather) ? d.weather : 'clear';
+        this.weather = ['clear', 'rain', 'storm', 'dust', 'ash'].includes(d.weather) ? d.weather : 'clear';
     },
 
     _spawnPoint() {
@@ -495,7 +495,7 @@ LM.game = {
         $('btn-night').addEventListener('click', () => this.setTime(0.95));
         $('btn-cycle').addEventListener('click', () => { this.cycleAuto = !this.cycleAuto; this._refreshPauseMenu(); this._saveSoon(); });
         $('play-bonus').addEventListener('click', () => this.claimPlayBonus());
-        $('btn-weather').addEventListener('click', () => { const o = ['clear', 'rain', 'storm']; this.weather = o[(o.indexOf(this.weather) + 1) % 3]; LM.ui.toast(LM.t('weather.' + this.weather)); });
+        $('btn-weather').addEventListener('click', () => { const o = ['clear', 'dust', 'rain', 'ash', 'storm']; this.weather = o[(o.indexOf(this.weather) + 1) % 3]; LM.ui.toast(LM.t('weather.' + this.weather)); });
         $('btn-reset').addEventListener('click', () => {
             LM.ui.confirm(LM.t('pause.resetConfirm', { mode: LM.t('mode.' + this.mode) }), () => {
                 LM.save.resetMode(this.mode);
@@ -1864,7 +1864,8 @@ LM.game = {
         if (this.weatherTimer <= 0) {
             this.weatherTimer = 90 + Math.random() * 150;
             const r = Math.random();
-            this.weather = r < 0.62 ? 'clear' : r < 0.9 ? 'rain' : 'storm';
+            // 3.11 : le monde est sec et brûlé — la poussière et les cendres sont aussi fréquentes que la pluie
+            this.weather = r < 0.46 ? 'clear' : r < 0.62 ? 'dust' : r < 0.76 ? 'rain' : r < 0.88 ? 'ash' : 'storm';
         }
     },
 
@@ -2005,7 +2006,8 @@ LM.game = {
         const sunH = Math.sin(angle);
         const day = Math.max(0, Math.min(1, sunH * 1.6 + 0.15));
         this._dayF = day;
-        const wf = this.weather === 'storm' ? 0.55 : this.weather === 'rain' ? 0.75 : 1;
+        const wf = this.weather === 'storm' ? 0.55 : this.weather === 'rain' ? 0.75
+            : this.weather === 'dust' ? 0.7 : this.weather === 'ash' ? 0.8 : 1;
         this.sun.position.set(P.x + Math.cos(angle) * 80, P.y + sunH * 80, P.z + 30);
         this.sun.target.position.set(P.x, P.y, P.z);
         this.sun.intensity = (0.05 + day * 0.5) * wf;
@@ -2038,18 +2040,43 @@ LM.game = {
             if (this._flashT <= 0) { this._flashT = 6 + Math.random() * 10; this._flash = 0.25; setTimeout(() => LM.audio.play('thunder'), 400 + Math.random() * 900); }
         }
         if (this._flash > 0) { this._flash -= dt; sky.lerp(this._white || (this._white = new THREE.Color(0xdde6ff)), 0.6); this.ambient.intensity += 0.6; }
+        // 3.11 — Teinte de zone : chaque région colore l'air près du joueur, donc chaque capture
+        // d'écran du jeu a la même signature chaude. Le ciel, lui, garde sa couleur.
         this.scene.background.copy(sky);
-        this.scene.fog.color.copy(sky);
+        const zone = LM.world.getZone(P.x, P.z);
+        const haze = this._haze || (this._haze = new THREE.Color());
+        const fog = this.scene.fog.color.copy(sky);
+        if (zone === 'volcano') { haze.setHex(0x6b2a10); fog.lerp(haze, 0.55); }
+        else if (zone === 'crystal') { haze.setHex(0x3a2a46); fog.lerp(haze, 0.3); }
+        else if (P.y < LM.world.surfaceHeight(P.x, P.z) - 6) { haze.setHex(0x2a1b10); fog.lerp(haze, 0.45); }   // sous terre
+        else { haze.setHex(0x8a5a30); fog.lerp(haze, 0.14 + this._warF * 0.2); }
         this._updateSkyDome(sky, P, dt);
         this._updateBirds(dt, P, day);
         // Pluie autour du joueur
-        this.rain.visible = this.weather !== 'clear';
+        const wet = this.weather === 'rain' || this.weather === 'storm';
+        const dry = this.weather === 'dust' || this.weather === 'ash';
+        this.rain.visible = wet || dry;
         if (this.rain.visible) {
             this.rain.position.set(P.x, P.y - 8, P.z);
             const pos = this.rain.geometry.attributes.position;
-            const sp = (this.weather === 'storm' ? 26 : 16) * dt;
-            for (let i = 0; i < pos.count; i++) { let y = pos.getY(i) - sp; if (y < 0) y += 30; pos.setY(i, y); }
+            // La pluie tombe droit et vite ; la poussière et les cendres descendent lentement en dérivant.
+            const sp = (this.weather === 'storm' ? 26 : wet ? 16 : this.weather === 'ash' ? 2.2 : 3.4) * dt;
+            const drift = dry ? (this.weather === 'dust' ? 5.5 : 1.4) * dt : 0;
+            for (let i = 0; i < pos.count; i++) {
+                let y = pos.getY(i) - sp;
+                if (y < 0) y += 30;
+                pos.setY(i, y);
+                if (drift) {
+                    let x = pos.getX(i) + drift;
+                    if (x > 15) x -= 30;
+                    pos.setX(i, x);
+                }
+            }
             pos.needsUpdate = true;
+            const m = this.rain.material;
+            m.color.setHex(this.weather === 'dust' ? 0xd8a46a : this.weather === 'ash' ? 0xb9b2a8 : 0xaac4e8);
+            m.opacity = dry ? 0.5 : 0.65;
+            m.size = dry ? 0.1 : (m.userData.base || (m.userData.base = m.size));
         }
     },
 

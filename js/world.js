@@ -336,6 +336,40 @@
                     }
                 }
             }
+            // 3.11 — RELIEF : une zone sur trois reçoit un accident de terrain (éperon rocheux,
+            // trou effondré ou butte). Le bruit de base n'est pas touché — les mondes déjà joués
+            // gardent leur sol — et rien n'est posé près du camp ni sur une zone déjà modifiée.
+            if (!this._poiSkip.has(this.chunkKey(cx, cz)) && Math.hypot(bx + CS / 2, bz + CS / 2) > 46) {
+                const f = hash2(cx, cz, C.SEED + 4410);
+                if (f < 0.17) {
+                    const fx = bx + 2 + Math.floor(hash2(cx, cz, C.SEED + 4411) * (CS - 4));
+                    const fz = bz + 2 + Math.floor(hash2(cz, cx, C.SEED + 4412) * (CS - 4));
+                    const fh = this._height(fx, fz), raw = fh - this.heightOffset;
+                    if (!isWater(fx, fz, raw) && raw > 5 && raw < 30) {
+                        const kind = f < 0.06 ? 0 : f < 0.12 ? 1 : 2;
+                        const R = 3 + Math.floor(hash2(cx + 3, cz - 2, C.SEED + 4413) * 3);
+                        for (let dx = -R - 1; dx <= R + 1; dx++) for (let dz = -R - 1; dz <= R + 1; dz++) {
+                            const x = fx + dx, z = fz + dz;
+                            if (x < bx || x >= bx + CS || z < bz || z >= bz + CS) continue;
+                            const d = Math.hypot(dx, dz);
+                            if (d > R + 1) continue;
+                            const h = this._height(x, z);
+                            const t = Math.max(0, 1 - d / R);
+                            if (kind === 0) {                                   // éperon rocheux : un point haut
+                                const top = Math.round(t * t * (5 + R));
+                                for (let y = 1; y <= top; y++) set(x - bx, h + y, z - bz, y > top - 2 ? ID.rock : ID.stone, true);
+                            } else if (kind === 1) {                            // effondrement : un trou à explorer
+                                const dep = Math.round(t * (2 + R * 0.6));
+                                for (let y = 0; y < dep; y++) set(x - bx, h - y, z - bz, 0);
+                                if (dep) set(x - bx, h - dep, z - bz, ID.rock);
+                            } else {                                            // butte douce
+                                const top = Math.round(t * 3.2);
+                                for (let y = 1; y <= top; y++) set(x - bx, h + y, z - bz, y === top ? ID.grass : ID.dirt, true);
+                            }
+                        }
+                    }
+                }
+            }
             // Arbres : on parcourt aussi les bords voisins pour ne plus couper les arbres
             for (let tz = bz - 2; tz < bz + CS + 2; tz++) {
                 for (let tx = bx - 2; tx < bx + CS + 2; tx++) {

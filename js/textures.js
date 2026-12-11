@@ -75,13 +75,23 @@ LM.tex = {
             const b = this._hex(base);
             for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) px(x, y, shade(b, 1 - amount / 2 + r() * amount), a);
         };
-        const speckles = (color, light, count) => {
+        // 3.11 — halo : un minerai précieux pose une auréole claire sur la roche autour de lui,
+        // ce qui le rend repérable de loin dans une galerie sombre. Sans halo, le rendu est l'ancien.
+        const speckles = (color, light, count, halo) => {
             const c = this._hex(color), l = this._hex(light);
             for (let n = 0; n < count; n++) {
                 const cx = 2 + Math.floor(r() * 11), cy = 2 + Math.floor(r() * 11);
+                if (halo) {
+                    for (let dy = -2; dy <= 3; dy++) for (let dx = -2; dx <= 3; dx++) {
+                        const d = Math.hypot(dx - 0.5, dy - 0.5);
+                        if (d < 1.4 || d > 2.9) continue;
+                        px(cx + dx, cy + dy, shade(c, 0.5 + (2.9 - d) * 0.3));
+                    }
+                }
                 const cells = [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]];
-                cells.forEach(([dx, dy], k) => { if (k < 4 || r() < 0.5) px(cx + dx, cy + dy, shade(c, 0.85 + r() * 0.3)); });
+                cells.forEach(([dx, dy], k) => { if (k < 4 || r() < 0.5) px(cx + dx, cy + dy, shade(c, halo ? 1.05 + r() * 0.25 : 0.85 + r() * 0.3)); });
                 px(cx, cy, l);
+                if (halo) { px(cx + 1, cy, l); px(cx, cy + 1, shade(l, 0.9)); }
             }
         };
         switch (name) {
@@ -286,7 +296,7 @@ LM.tex = {
                 break;
             }
             case 'lava': noiseFill('#e0531b', 0.35); speckles('#ffd23a', '#ff8a1c', 6); break;
-            case 'obsidian': noiseFill('#1d1426', 0.3); speckles('#5a3d7a', '#8a6ab0', 4); break;
+            case 'obsidian': noiseFill('#1b1410', 0.3); speckles('#7a3a18', '#c86a28', 4); break;   // 3.11 : reflets de braise
             case 'apple_leaves': noiseFill('#3c7a2c', 0.16); speckles('#d62828', '#ff6b6b', 7); break;
             case 'cactus_side': noiseFill('#2f7d32', 0.12); for (let x = 2; x < T; x += 4) for (let y = 0; y < T; y++) px(x, y, shade(this._hex('#1f5c23'), 0.9)); break;
             case 'cactus_top': noiseFill('#3c9a3c', 0.1); for (let n = 0; n < 8; n++) px(Math.floor(r() * T), Math.floor(r() * T), shade(this._hex('#e8f0c0'), 1)); break;
@@ -297,10 +307,10 @@ LM.tex = {
             case 'coal_ore':     noiseFill('#8a8a8a', 0.2); speckles('#1e1e1e', '#4a4a4a', 5); break;
             case 'copper_ore':   noiseFill('#8a8a8a', 0.2); speckles('#c8692e', '#ffb27a', 5); break;
             case 'iron_ore':     noiseFill('#8a8a8a', 0.2); speckles('#d8b19a', '#fff0e0', 5); break;
-            case 'gold_ore':     noiseFill('#8a8a8a', 0.2); speckles('#f2c12e', '#fff6b0', 5); break;
-            case 'ruby_ore':     noiseFill('#6e6e6e', 0.2); speckles('#d81f4a', '#ff9ab4', 4); break;
-            case 'diamond_ore':  noiseFill('#6e6e6e', 0.2); speckles('#4de3e8', '#e6ffff', 4); break;
-            case 'lorenite_ore': noiseFill('#3d2f52', 0.3); speckles('#9b4dff', '#f0dcff', 6); break;
+            case 'gold_ore':     noiseFill('#8a8a8a', 0.2); speckles('#f2c12e', '#fff6b0', 5, true); break;
+            case 'ruby_ore':     noiseFill('#6e6e6e', 0.2); speckles('#d81f4a', '#ff9ab4', 4, true); break;
+            case 'diamond_ore':  noiseFill('#6e6e6e', 0.2); speckles('#4de3e8', '#e6ffff', 4, true); break;
+            case 'lorenite_ore': noiseFill('#3d2f52', 0.3); speckles('#9b4dff', '#f0dcff', 6, true); break;
             // 2.4 : coffre reconnaissable (bois rouge foncé, bandes de fer, serrure dorée)
             case 'chest_side': case 'chest_top': {
                 const wood = this._hex('#6e3b1c'), iron = this._hex('#4a4a52'), lockC = this._hex('#ffcf3a');

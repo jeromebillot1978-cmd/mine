@@ -183,6 +183,38 @@ LM.decor = (function () {
                 { x: -0.1, y: 0.05, z: -0.6, w: 0.9, h: 0.08, d: 0.22, ry: 0.6, c: '#2f2a26' },            // planches noircies
                 { x: 0.25, y: 0.05, z: -0.75, w: 0.7, h: 0.07, d: 0.18, ry: -0.3, c: '#38322c' },
             ]), lam({ vertexColors: true }), 120);
+            // 3.11 — Trois autres restes de vie, pour que même une clairière calme raconte quelque chose.
+            // Caisses et tonneaux abandonnés
+            M.wreckB = inst(tiltedBoxes([
+                { x: -0.2, y: 0.3, z: 0, w: 0.6, h: 0.6, d: 0.6, ry: 0.3, c: '#7a5a32' },
+                { x: -0.2, y: 0.62, z: 0, w: 0.62, h: 0.06, d: 0.62, ry: 0.3, c: '#5d4425' },      // couvercle
+                { x: 0.5, y: 0.26, z: 0.35, w: 0.5, h: 0.52, d: 0.5, ry: -0.5, rz: 0.12, c: '#6b4a28' },
+                { x: 0.5, y: 0.26, z: 0.35, w: 0.54, h: 0.1, d: 0.54, ry: -0.5, rz: 0.12, c: '#8a6a3a' },
+                { x: 0.3, y: 0.08, z: -0.5, w: 0.7, h: 0.14, d: 0.4, ry: 0.9, rx: 0.1, c: '#4e3a22' },   // caisse éventrée
+                { x: -0.6, y: 0.05, z: 0.45, w: 0.5, h: 0.08, d: 0.16, ry: 0.4, c: '#3f2f1c' },
+                { x: -0.05, y: 0.72, z: 0.18, w: 0.16, h: 0.16, d: 0.16, ry: 0.6, c: '#9aa0ab' },        // ferraille dessus
+            ]), lam({ vertexColors: true }), 110);
+            // Pan de vieux mur écroulé et ses gravats
+            M.wreckC = inst(tiltedBoxes([
+                { x: -0.3, y: 0.55, z: 0, w: 1.0, h: 1.1, d: 0.3, rz: 0.06, c: '#7d4a3a' },
+                { x: 0.35, y: 0.28, z: 0.05, w: 0.5, h: 0.56, d: 0.3, rz: -0.14, c: '#6d4034' },
+                { x: -0.95, y: 0.16, z: 0.3, w: 0.34, h: 0.3, d: 0.34, ry: 0.5, rz: 0.3, c: '#5f382e' },
+                { x: 0.75, y: 0.1, z: -0.45, w: 0.3, h: 0.2, d: 0.3, ry: 0.8, c: '#6a4236' },
+                { x: 0.1, y: 0.06, z: 0.55, w: 0.8, h: 0.12, d: 0.5, ry: 0.2, c: '#4a3a30' },            // gravats
+                { x: -0.5, y: 0.05, z: -0.55, w: 0.45, h: 0.1, d: 0.35, ry: -0.4, c: '#43342b' },
+                { x: 0.95, y: 0.5, z: 0.4, w: 0.1, h: 0.95, d: 0.1, rz: -0.35, c: '#4e3a24' },           // poutre restée debout
+            ]), lam({ vertexColors: true }), 110);
+            // Chantier de bûcheron abandonné : souche, bûches et hache plantée
+            M.wreckD = inst(tiltedBoxes([
+                { x: 0, y: 0.22, z: 0, w: 0.72, h: 0.44, d: 0.72, c: '#6b4a2b' },                        // souche
+                { x: 0, y: 0.45, z: 0, w: 0.74, h: 0.06, d: 0.74, c: '#9a7445' },
+                { x: 0.06, y: 0.66, z: -0.02, w: 0.06, h: 0.46, d: 0.06, rz: 0.5, c: '#4e3a24' },        // manche
+                { x: 0.22, y: 0.86, z: -0.02, w: 0.1, h: 0.22, d: 0.26, rz: 0.5, c: '#9aa0ab' },         // fer de hache
+                { x: -0.75, y: 0.14, z: 0.3, w: 0.28, h: 0.28, d: 0.9, ry: 0.25, c: '#5d4425' },         // bûches
+                { x: -0.72, y: 0.14, z: -0.3, w: 0.26, h: 0.26, d: 0.8, ry: -0.1, c: '#67502c' },
+                { x: -0.74, y: 0.4, z: 0.02, w: 0.26, h: 0.26, d: 0.7, ry: 0.1, c: '#5d4425' },
+                { x: 0.7, y: 0.04, z: 0.5, w: 0.5, h: 0.08, d: 0.3, ry: 0.7, c: '#4a3a24' },             // copeaux
+            ]), lam({ vertexColors: true }), 110);
             // 3.5 — Bannières de guerre : mât, toile sombre déchirée et pique plantée au pied
             M.banners = inst(boxesGeometry([
                 { x: 0, y: 0, z: 0, w: 0.1, h: 2.4, d: 0.1, c: '#4a3524' },             // mât
@@ -230,10 +262,17 @@ LM.decor = (function () {
                 transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
                 vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
                 fragmentShader: `uniform float uTime; varying vec2 vUv;
-                    void main(){ vec2 p = vUv - 0.5; float r = length(p * vec2(1.0, 0.6)); float a = atan(p.y, p.x);
+                    void main(){ vec2 p = vUv - 0.5;
+                    // léger gauchissement : le centre tire la matière, le bord ondule
+                    float wob = sin(p.y * 9.0 + uTime * 1.7) * 0.022 + sin(p.x * 7.0 - uTime * 2.3) * 0.018;
+                    p += vec2(wob, wob * 0.6);
+                    float r = length(p * vec2(1.0, 0.6)); float a = atan(p.y, p.x);
                     float s = sin(a * 5.0 + r * 18.0 - uTime * 3.0) * 0.5 + 0.5;
                     float edge = smoothstep(0.5, 0.15, r);
-                    gl_FragColor = vec4(mix(vec3(0.45, 0.15, 0.9), vec3(0.9, 0.5, 1.0), s) * edge, edge * (0.55 + 0.3 * s)); }`,
+                    float core = smoothstep(0.26, 0.0, r);                       // cœur incandescent
+                    vec3 col = mix(vec3(0.85, 0.22, 0.03), vec3(1.0, 0.72, 0.25), s);
+                    col = mix(col, vec3(1.0, 0.95, 0.8), core * 0.75);
+                    gl_FragColor = vec4(col * edge, edge * (0.6 + 0.32 * s)); }`,
             });
 
             this._initLandmarks();
@@ -286,7 +325,8 @@ LM.decor = (function () {
         // ---------------- Calcul du décor d'une zone (une fois, à partir des vrais blocs) ----------------
         _gen(ch) {
             const W = LM.world, h2 = W.hash2, h3 = W.hash3, S = C.SEED;
-            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], wrecks: [], water: [] };
+            const WRECKS = ['wrecks', 'wreckB', 'wreckC', 'wreckD'];
+            const out = { plants: [], rocks: [], bushes: [], trees: [], stumps: [], crystals: [], carts: [], signs: [], banners: [], wrecks: [], wreckB: [], wreckC: [], wreckD: [], water: [] };
             const lava = [], vents = [], crys = [];
             const data = ch.data, bx = ch.cx * CS, bz = ch.cz * CS;
             const survival = W.mode === 'survival';
@@ -307,7 +347,8 @@ LM.decor = (function () {
                 const zone = W.getZone(x, z);
                 if (id === ID.lava) { if (r < 0.05) lava.push(x + 0.5, top, z + 0.5); continue; }
                 if (id === ID.basalt) {
-                    if (!nearCamp && h3(x, 11, z, S + 9110) > 0.996) { out.wrecks.push(ox, top, oz, rot, 1); continue; }   // 3.6 : épave sur la terre brûlée
+                    // Terre brûlée : les restes y sont deux fois plus nombreux (ancienne zone de combat)
+                    if (!nearCamp && h3(x, 11, z, S + 9110) > 0.991) { out[WRECKS[(x * 5 + z * 11 & 3)]].push(ox, top, oz, rot, 1); continue; }
                     if (r < 0.05) out.rocks.push(ox, top - 0.1, oz, rot, 0.5 + r2 * 0.9, 0.16, 0.14, 0.15);
                     else if (r < 0.065) out.plants.push(ox, top, oz, rot, 0.8 + r2 * 0.5, T.deadBush);
                     else if (r < 0.071) vents.push(x + 0.5, top, z + 0.5);
@@ -332,8 +373,12 @@ LM.decor = (function () {
                     continue;
                 }
                 if (id === ID.snow) { if (r < 0.015 && !nearCamp) out.rocks.push(ox, top - 0.1, oz, rot, 0.4 + r2 * 0.8, 0.82, 0.86, 0.92); continue; }
-                // 3.6 : épave de guerre (rare, jamais près du comptoir)
-                if (!nearCamp && h3(x, 11, z, S + 9110) > 0.9988) { out.wrecks.push(ox, top, oz, rot, 1); continue; }
+                // 3.11 : restes de vie — assez fréquents pour qu'aucune zone ne paraisse vide,
+                // assez espacés pour ne pas gêner. La variante dépend de la position.
+                if (!nearCamp) {
+                    const w = h3(x, 11, z, S + 9110);
+                    if (w > 0.9958) { out[WRECKS[(x * 7 + z * 13 & 3)]].push(ox, top, oz, rot, 1); continue; }
+                }
                 if (id !== ID.grass) continue;
                 // Herbe : densité selon le biome
                 const forest = biome === 'forest', plains = biome === 'plains';
@@ -373,7 +418,9 @@ LM.decor = (function () {
                 if (!inChunk(p.x, p.z)) continue;
                 const y = groundY(p.x, p.z);
                 if (y === null) continue;
-                (p.kind === 'cart' ? out.carts : p.kind === 'banner' ? out.banners : out.signs).push(p.x, y, p.z, p.rot, 1);
+                const dest = p.kind === 'cart' ? out.carts : p.kind === 'banner' ? out.banners
+                    : p.kind === 'crate' ? out.wreckB : p.kind === 'logs' ? out.wreckD : out.signs;
+                dest.push(p.x, y, p.z, p.rot, 1);
             }
             ch.decor = out;
             ch.emit = { lava, vents, crys };
@@ -390,6 +437,11 @@ LM.decor = (function () {
                     this._poiProps.push({ kind: 'cart', x: p.x + Math.cos(a) * 7 + 0.5, z: p.z + Math.sin(a) * 7 + 0.5, rot: a });
                 }
             }
+            // 3.11 — Le camp vit : caisses, tonneaux et bois empilés autour de la plateforme
+            for (const [cx, cz, r] of [[6.5, 2.5, 0.4], [-6.5, 1.5, 2.2], [5.5, -5.5, 1.1], [-5.5, -4.5, 3.4], [1.5, 6.5, 0.8]]) {
+                this._poiProps.push({ kind: 'crate', x: cx, z: cz, rot: r });
+            }
+            this._poiProps.push({ kind: 'logs', x: -2.5, z: 6.5, rot: 1.6 });
             // 3.5 — Bannières de guerre : autour du camp et à l'approche de chaque lieu
             for (let k = 0; k < 6; k++) {
                 const a = k * 1.047 + 0.3;
@@ -439,6 +491,25 @@ LM.decor = (function () {
                 this._portals.set(p.id, m);
             }
         },
+        // 3.11 — Une lumière unique suit le portail le plus proche et bat comme une forge.
+        _updatePortalFx(dt, P) {
+            if (!this._portalLight) {
+                this._portalLight = new THREE.PointLight(0xff8a2a, 0, 18, 1.7);
+                this.scene.add(this._portalLight);
+            }
+            let best = null, bd = 34;
+            for (const m of this._portals.values()) {
+                const d = Math.hypot(m.position.x - P.x, m.position.z - P.z);
+                if (d < bd) { bd = d; best = m; }
+            }
+            this._nearPortal = best;
+            const l = this._portalLight;
+            if (!best) { l.intensity = 0; return; }
+            this._pfxT = (this._pfxT || 0) + dt;
+            l.position.set(best.position.x, best.position.y - 1.2, best.position.z);
+            l.intensity = 2.2 + Math.sin(this._pfxT * 2.6) * 0.5 + Math.sin(this._pfxT * 7.3) * 0.2;
+        },
+
         _removePortal(ch) {
             for (const [k, m] of this._portals) if (m.userData.chunk === ch) { this.scene.remove(m); this._portals.delete(k); }
         },
@@ -446,7 +517,7 @@ LM.decor = (function () {
         // ---------------- Envoi au GPU du décor proche ----------------
         _rebuild(px, pz) {
             const M = this.meshes, R = this.R, R2 = R * R, Rp2 = (R * 0.7) * (R * 0.7);
-            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0 };
+            const cnt = { plants: 0, rocks: 0, bushes: 0, trunks: 0, crowns: 0, stumps: 0, crystals: 0, carts: 0, signs: 0, banners: 0, wrecks: 0, wreckB: 0, wreckC: 0, wreckD: 0 };
             let wq = 0;
             const wpos = M.water.geometry.attributes.position.array;
             const tile = M.plants.geometry.attributes.aTile.array;
@@ -494,7 +565,9 @@ LM.decor = (function () {
                 solid(D.carts, M.carts, 'carts', 5, (a, k) => put(M.carts, 'carts', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 solid(D.signs, M.signs, 'signs', 5, (a, k) => put(M.signs, 'signs', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
                 solid(D.banners, M.banners, 'banners', 5, (a, k) => put(M.banners, 'banners', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
-                solid(D.wrecks, M.wrecks, 'wrecks', 5, (a, k) => put(M.wrecks, 'wrecks', a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
+                for (const key of ['wrecks', 'wreckB', 'wreckC', 'wreckD']) {
+                    solid(D[key], M[key], key, 5, (a, k) => put(M[key], key, a[k], a[k + 1], a[k + 2], a[k + 3], 1, 1, 1));
+                }
                 A = D.water;
                 for (let k = 0; k < A.length && wq < this._maxWater; k += 3) {
                     const ex = A[k] + 0.5 - px, ez = A[k + 2] + 0.5 - pz;
@@ -532,6 +605,68 @@ LM.decor = (function () {
             if (touch) this.R = Math.min(this.R, 40);
             this._ambScale = q === 'low' ? 0.4 : q === 'high' ? 1 : 0.75;
             this._dirty = true;
+        },
+
+        // ---------------- 3.11 : feu de camp ----------------
+        // Le camp est le seul endroit du monde avec un vrai foyer : pierres, bûches,
+        // flammes qui vacillent, lumière chaude et braises. Il n'existe qu'en Survie.
+        _initCampfire() {
+            this._fire = null;
+            if (LM.world.mode !== 'survival') return;
+            const W = LM.world, B = W.base;
+            const fx = B.x - 4.5, fz = B.z + 4.5;
+            const gy = W.groundAt(fx, fz);
+            if (gy === null) return;                       // le camp n'est pas encore chargé : on réessaiera
+            const g = new THREE.Group();
+            g.position.set(fx, gy, fz);
+            const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+            // cercle de pierres
+            for (let i = 0; i < 9; i++) {
+                const a = i * 0.698, r = 0.82;
+                const st = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.3), lam(i % 2 ? 0x6b6b70 : 0x56565c));
+                st.position.set(Math.cos(a) * r, 0.1, Math.sin(a) * r);
+                st.rotation.y = a; g.add(st);
+            }
+            // bûches croisées
+            for (let i = 0; i < 4; i++) {
+                const a = i * 0.785 + 0.3;
+                const lg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.15), lam(i % 2 ? 0x4e3a24 : 0x3b2c1b));
+                lg.position.set(Math.cos(a) * 0.1, 0.2, Math.sin(a) * 0.1);
+                lg.rotation.set(0.22, a, 0); g.add(lg);
+            }
+            // flammes : trois lames additives qui vacillent
+            const flames = [];
+            for (let i = 0; i < 3; i++) {
+                const m = new THREE.Mesh(new THREE.ConeGeometry(0.3 - i * 0.07, 0.8 + i * 0.3, 6),
+                    new THREE.MeshBasicMaterial({ color: i === 0 ? 0xfff0a0 : i === 1 ? 0xffa02a : 0xff5a18,
+                        transparent: true, opacity: 0.85 - i * 0.2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+                m.position.y = 0.45 + i * 0.12;
+                g.add(m); flames.push(m);
+            }
+            const light = new THREE.PointLight(0xff9a3c, 1.35, 11, 1.9);
+            light.position.y = 1;
+            g.add(light);
+            this.scene.add(g);
+            this._fire = { g, flames, light, x: fx, y: gy, z: fz, t: 0 };
+        },
+        _updateCampfire(dt, P) {
+            if (this._fire === undefined || (this._fire === null && (this._fireRetry = (this._fireRetry || 0) + dt) > 2)) {
+                this._fireRetry = 0; this._initCampfire();
+            }
+            const f = this._fire;
+            if (!f) return;
+            const d = Math.hypot(P.x - f.x, P.z - f.z);
+            const on = d < 70;
+            f.g.visible = on;
+            if (!on) { f.light.intensity = 0; return; }
+            f.t += dt;
+            // vacillement : chaque lame respire à son rythme, la lumière suit
+            for (let i = 0; i < f.flames.length; i++) {
+                const k = 1 + Math.sin(f.t * (7 + i * 2.5) + i) * 0.16 + Math.sin(f.t * 3.1 + i * 2) * 0.08;
+                f.flames[i].scale.set(k, k * 1.1, k);
+                f.flames[i].rotation.y = f.t * (0.7 + i * 0.3);
+            }
+            f.light.intensity = d < 26 ? 1.25 + Math.sin(f.t * 9) * 0.22 + Math.sin(f.t * 21) * 0.1 : 0;
         },
 
         // ---------------- 3.10 : poussière dans l'air ----------------
@@ -735,7 +870,7 @@ LM.decor = (function () {
                 let beam = null;
                 if (p.type === 'cave' || p.type === 'portal') {
                     beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 70, 6, 1, true),
-                        basic(p.type === 'cave' ? 0xffd27a : 0xc77dff, { transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+                        basic(p.type === 'cave' ? 0xffd27a : 0xff9a3c, { transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
                     beam.position.y = 35 + (p.type === 'cave' ? 5 : 7);
                     g.add(beam);
                 }
@@ -881,6 +1016,41 @@ LM.decor = (function () {
                 p.kind = 4; p.max = 2.2 + rnd(); p.x = v[0] + 0.5 + (rnd() - 0.5) * 0.1; p.y = v[1] + 0.95; p.z = v[2] + 0.5;
                 p.vx = (rnd() - 0.5) * 0.1; p.vy = 0.7 + rnd() * 0.3; p.vz = (rnd() - 0.5) * 0.1; p.s = 0.08; p.r = p.g = p.b = 0.55; p.a = 0.45;
             });
+            // 3.11 — Feu de camp : braises qui montent et fumée au-dessus du foyer
+            const fire = this._fire;
+            if (fire && Math.hypot(P.x - fire.x, P.z - fire.z) < 34) {
+                emit('cfember', 7, A.glow, (p) => {
+                    p.kind = 0; p.max = 1.6 + rnd() * 1.2;
+                    p.x = fire.x + (rnd() - 0.5) * 0.5; p.y = fire.y + 0.7; p.z = fire.z + (rnd() - 0.5) * 0.5;
+                    p.vx = (rnd() - 0.5) * 0.5; p.vy = 1.5 + rnd() * 1.4; p.vz = (rnd() - 0.5) * 0.5;
+                    p.s = 0.07; p.r = 1; p.g = 0.6 + rnd() * 0.3; p.b = 0.18; p.a = 1;
+                });
+                emit('cfsmoke', 4, A.soft, (p) => {
+                    p.kind = 4; p.max = 3 + rnd() * 1.5;
+                    p.x = fire.x + (rnd() - 0.5) * 0.4; p.y = fire.y + 1.2; p.z = fire.z + (rnd() - 0.5) * 0.4;
+                    p.vx = (rnd() - 0.5) * 0.18; p.vy = 0.8 + rnd() * 0.4; p.vz = (rnd() - 0.5) * 0.18;
+                    p.s = 0.13; p.r = p.g = p.b = 0.45; p.a = 0.4;
+                });
+            }
+            // 3.11 — Portail : braises aspirées vers l'anneau et fumée lourde au sol
+            const pt = this._nearPortal;
+            if (pt) {
+                emit('pember', 12, A.glow, (p) => {
+                    p.kind = 0; p.max = 1.8 + rnd();
+                    const a = rnd() * 6.283, r = 1.4 + rnd() * 1.4;
+                    p.x = pt.position.x + Math.cos(a) * r; p.z = pt.position.z + Math.sin(a) * r;
+                    p.y = pt.position.y - 2.4 + rnd() * 2;
+                    p.vx = -Math.cos(a) * 0.7; p.vz = -Math.sin(a) * 0.7; p.vy = 1.1 + rnd() * 0.9;
+                    p.s = 0.08; p.r = 1; p.g = 0.5 + rnd() * 0.35; p.b = 0.12; p.a = 1;
+                });
+                emit('psmoke', 5, A.soft, (p) => {
+                    p.kind = 4; p.max = 3.4;
+                    p.x = pt.position.x + (rnd() - 0.5) * 3; p.z = pt.position.z + (rnd() - 0.5) * 1.2;
+                    p.y = pt.position.y - 3;
+                    p.vx = (rnd() - 0.5) * 0.3; p.vy = 0.35 + rnd() * 0.3; p.vz = (rnd() - 0.5) * 0.3;
+                    p.s = 0.17; p.r = 0.4; p.g = 0.3; p.b = 0.26; p.a = 0.4;
+                });
+            }
             const cs = this._campSmoke || [];
             if (cs.length && Math.hypot(P.x, P.z) < 60) emit('csmoke', cs.length, A.soft, (p) => {        // cheminées du camp
                 const i = Math.floor(rnd() * (cs.length / 3)) * 3;
@@ -959,7 +1129,10 @@ LM.decor = (function () {
             }
             this._updateLandmarks(P.x, P.z, ctx.fog, ctx.night);
             if (this._army === undefined) this._initArmy();        // 3.8 : l'armée du champ de bataille
-            if (!ctx.paused) { this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night); }
+            if (!ctx.paused) {
+                this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night);
+                this._updateCampfire(dt, P); this._updatePortalFx(dt, P);
+            }
             const h = window.innerHeight || 720;
             this._amb.soft.mat.uniforms.uScale.value = this._amb.glow.mat.uniforms.uScale.value = h * 0.6;
             if (!ctx.paused) this._updateAmbient(dt, P, ctx);
@@ -974,6 +1147,8 @@ LM.decor = (function () {
             this._poiProps = null;
             if (this._army) { this.scene.remove(this._army.foot); this.scene.remove(this._army.horse); }
             if (this._dust) { this.scene.remove(this._dust); this._dust.geometry.dispose(); this._dust.material.dispose(); this._dust = null; }
+            if (this._fire) { this.scene.remove(this._fire.g); }
+            this._fire = undefined;
             this._army = undefined;                 // 3.8 : l'armée est reconstruite pour le nouveau monde
             if (this._ready) this._initLandmarks();
             this._dirty = true;

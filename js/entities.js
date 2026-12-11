@@ -104,7 +104,8 @@ LM.entities = {
             visor.position.set(0, s * 1.92, s * 0.37); group.add(visor);
         }
         if (t.arm) this._addArm(armR, t, s);
-        return Object.assign({ group, body, bodyMat, armL, armR, legL, legR }, this._hpBar(group, s * 2.4));
+        const shadow = this._shadow(group, s);
+        return Object.assign({ group, body, bodyMat, armL, armR, legL, legR, shadow }, this._hpBar(group, s * 2.4));
     },
     // Arme tenue : elle est accrochée au bras droit, donc elle suit son animation
     _addArm(armR, t, s) {
@@ -156,12 +157,13 @@ LM.entities = {
         this._addArm(armR, { arm: 'sword' }, s);
         const shield = new THREE.Mesh(this._box(s * 0.12, s * 0.75, s * 0.6), this._lambert(0x6e2626));
         shield.position.set(-s * 0.72, s * 1.0, s * 0.1); group.add(shield);
+        this._shadow(group, s);
         group.position.set(x, y, z);
         this.scene.add(group);
         const a = Object.assign({
             group, body, bodyMat, armL, armR, legL, legR, isAlly: true,
             hp: A.hp, maxHp: A.hp, speed: A.speed, damage: A.damage,
-            vy: 0, attackCd: 1, walk: 0, hitFlash: 0, dead: false, deathTimer: 0,
+            vy: 0, attackCd: 1, walk: 0, hitFlash: 0, dead: false, deathTimer: 0, spawnT: 0.45,
         }, this._hpBar(group, s * 2.5));
         this._updateHp(a);
         this.allies.push(a);
@@ -234,6 +236,22 @@ LM.entities = {
             }
             this._gravity(a, dt);
         }
+    },
+
+    // 3.11 — Ombre portée : une tache sombre sous la créature. Elle ancre le personnage au sol
+    // et c'est souvent elle qu'on voit en premier dans l'herbe haute ou la nuit.
+    _shadow(group, size) {
+        if (!this._shadowGeo) {
+            this._shadowGeo = new THREE.CircleGeometry(0.5, 12);
+            this._shadowGeo.rotateX(-Math.PI / 2);
+            this._shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false });
+        }
+        const sh = new THREE.Mesh(this._shadowGeo, this._shadowMat);
+        sh.position.y = 0.04;
+        sh.scale.setScalar(size * 1.9);
+        sh.renderOrder = -1;
+        group.add(sh);
+        return sh;
     },
 
     _basic(color) {
@@ -340,6 +358,7 @@ LM.entities = {
         mesh.group.position.set(x, y, z);
         const boss = opts && opts.boss;
         if (boss) mesh.group.scale.setScalar(opts.scale || 2);
+        mesh.baseScale = mesh.group.scale.x;        // 3.11 : repère pour les effets d'apparition et de mort
         if (boss && opts.tint) mesh.bodyMat.color.setHex(opts.tint);
         this.scene.add(mesh.group);
         const hp = boss ? opts.hp : t.hp;
@@ -453,10 +472,19 @@ LM.entities = {
             const p = m.group.position;
             if (m.dead) {
                 m.deathTimer -= dt;
-                m.group.rotation.z += dt * 3;
-                p.y -= dt * 0.6;
+                const k = Math.max(0, m.deathTimer / 0.8);
+                m.group.rotation.z += dt * 4.2;
+                p.y -= dt * 0.9;
+                m.group.scale.setScalar((m.baseScale || 1) * (0.3 + k * 0.7));   // elle s'affaisse et rétrécit
+                if (m.bodyMat) { m.bodyMat.emissive.setHex(0x661100); m.bodyMat.opacity = k; m.bodyMat.transparent = true; }
                 if (m.deathTimer <= 0) { this._removeMonster(m); this.monsters.splice(i, 1); }
                 continue;
+            }
+            // Apparition : elle sort du sol en grandissant
+            if (m.spawnT > 0) {
+                m.spawnT -= dt;
+                const k = Math.max(0, m.spawnT / 0.45);
+                m.group.scale.setScalar((m.baseScale || 1) * (1 - k * 0.55));
             }
             const dx = P.x - p.x, dz = P.z - p.z, dy = P.y - p.y;
             const dist = Math.hypot(dx, dz);

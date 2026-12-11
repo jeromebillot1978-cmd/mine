@@ -35,6 +35,22 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.11 — le monde prend l'identité « survie voxel cuivrée »
+
+La 3.10 avait harmonisé l'interface ; cette passe harmonise le monde lui-même. Aucune mécanique, aucun équilibrage touché.
+
+- **Le terrain raconte une histoire** : quatre sortes de restes semés partout — palissade brisée et bouclier tombé, caisses et tonneaux éventrés, pan de mur écroulé avec ses gravats, chantier de bûcheron avec sa hache plantée. Deux fois plus denses sur la terre brûlée, absents autour du camp.
+- **Relief** : une zone sur trois reçoit un accident de terrain — éperon rocheux (point haut), effondrement (trou à explorer) ou butte. Le bruit de base n'est pas touché, donc les mondes déjà joués gardent leur sol ; rien n'est posé près du camp ni sur une zone déjà modifiée.
+- **Camp vivant** : un vrai feu de camp (cercle de pierres, bûches croisées, trois flammes qui vacillent, lumière chaude qui bat, braises et fumée), plus des caisses, des tonneaux et du bois empilé autour de la plateforme.
+- **Portail spectaculaire** : tourbillon de braise à cœur blanc, bord qui ondule, braises aspirées vers l'anneau, fumée lourde au sol, lumière qui bat comme une forge, faisceau ambre au lieu du violet.
+- **Teinte de zone** : l'air se colore selon la région — brun brûlé dans le volcan, violet sourd près des cristaux, terre sous le sol, et un voile cuivré partout ailleurs qui s'épaissit pendant la guerre. Chaque capture d'écran a la même signature.
+- **Créatures lisibles** : ombre portée sous chaque créature et chaque soldat, apparition qui sort du sol en grandissant, mort qui s'affaisse, rétrécit et s'efface.
+- **Météo étendue** : tempête de poussière et pluie de cendres s'ajoutent à la pluie et à l'orage, avec dérive du vent, couleur et vitesse propres à chaque temps.
+- **Minerais précieux repérables** : or, rubis, diamant et lorenite posent une auréole claire sur la roche autour d'eux — visibles de loin dans une galerie sombre, sans halo agressif.
+- **Obsidienne** : mouchetée de braise au lieu de violet.
+
+Reste à faire pour une passe suivante : un bloc de métal rouillé pour les structures, et des passages étroits taillés dans le relief.
+
 ## Nouveautés 3.10 — une seule identité graphique
 
 Tout le jeu adopte le style de la zone de jeu : survie voxel, teintes chaudes, interface sombre à contours lumineux. Aucune mécanique, aucun équilibrage n'a bougé — seuls le design, l'interface et les effets changent.

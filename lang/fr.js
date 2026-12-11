@@ -72,6 +72,8 @@ LM_LANG.fr = {
     'weather.clear': 'Ciel dégagé',
     'weather.rain': 'Pluie',
     'weather.storm': 'Orage',
+    'weather.dust': 'Tempête de poussière',
+    'weather.ash': 'Pluie de cendres',
 
     // ---- Paramètres ----
     'settings.title': 'Paramètres',
