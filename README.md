@@ -35,6 +35,24 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## 3.21.4 — sauvegardes : l'outil de certification ne voyait rien passer
+
+Le test « Game Saves » de Playgama répondait « la plateforme n'a détecté aucune tentative
+d'enregistrement ». Reproduit en local avec un faux pont qui journalise chaque appel : le jeu
+appelait bien `bridge.storage.set`, mais pas forcément pendant la fenêtre observée.
+
+- **Enregistrement périodique** — toutes les quinze secondes de jeu réel, la progression part à
+  la plateforme. Une partie sans pause ni changement de réglage pouvait auparavant rester très
+  longtemps sans la moindre écriture.
+- **Envoi plus rapproché** — le regroupement des écritures passe de trois secondes à une seconde
+  deux, et force la transmission immédiate.
+- **Défaut latent corrigé** — quand le pont n'était pas encore prêt, `flush` **effaçait** les clés
+  en attente : la progression des premières secondes partait silencieusement à la poubelle. Elles
+  sont désormais conservées et réessayées.
+
+Vérifié au banc : huit écritures en trente-cinq secondes, jamais plus de quinze secondes sans
+sauvegarde.
+
 ## 3.21.3 — le bot fait tout ce qu'un joueur fait
 
 ### La cause racine des blocages

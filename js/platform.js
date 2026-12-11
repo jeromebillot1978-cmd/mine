@@ -269,12 +269,16 @@ LM.platform = {
         // rien n'était jamais envoyé à Playgama (signalé par l'outil de test « Game Saves »).
         _schedule() {
             if (this._timer) return;
-            this._timer = setTimeout(() => this.flush(), 3000);
+            this._timer = setTimeout(() => this.flush(true), 1200);
         },
         // now = true : la Bridge transmet tout de suite à la plateforme (sinon elle regroupe sur 5 s)
         flush(now) {
             if (this._timer) { clearTimeout(this._timer); this._timer = null; }
-            if (!this._dirty.size || !LM.platform.ready) { this._dirty.clear(); return; }
+            // 3.21.4 : si le pont n'est pas encore prêt, on GARDE les clés en attente et on
+            // réessaie. Avant, elles étaient effacées : la progression partait à la poubelle
+            // en silence pendant les premières secondes de la partie.
+            if (!LM.platform.ready) { if (this._dirty.size) this._schedule(); return; }
+            if (!this._dirty.size) return;
             const keys = [...this._dirty];
             const values = keys.map(k => this._cache[k]);
             this._dirty.clear();

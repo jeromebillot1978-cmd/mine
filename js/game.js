@@ -2443,6 +2443,18 @@ LM.game = {
         this._perfSample(rawDt);
         if (paused) LM.platform.gameplayStop(); else LM.platform.gameplayStart();
         if (paused && !this._wasPaused && this.started) { this.saveAll(); LM.platform.storage.touch('pause'); }   // 3.3.1 : on enregistre à chaque pause
+        // 3.21.4 — Enregistrement périodique : toutes les quinze secondes de jeu réel, la
+        // progression part à la plateforme. Avant, une partie sans pause ni changement de
+        // réglage pouvait rester longtemps sans aucune écriture, et l'outil de certification
+        // concluait que le jeu ne sauvegardait pas.
+        if (!paused && this.started) {
+            this._autoSaveT = (this._autoSaveT || 0) + dt;
+            if (this._autoSaveT >= 15) {
+                this._autoSaveT = 0;
+                this.saveAll();
+                LM.platform.storage.flush(true);
+            }
+        }
         this._wasPaused = paused;
         document.getElementById('click-to-play').classList.toggle('show', this.started && this.needClick && !LM.ui.openPanel && !this.dead);
 
