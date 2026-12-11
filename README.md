@@ -35,6 +35,20 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.15 — un camp civil
+
+Le camp doit se lire comme un village de pionniers, pas comme une place d'armes.
+
+- **Bannières de guerre retirées du camp** — les six bannières qui cernaient la base portaient une
+  pique plantée et un casque abandonné. Elles ne sont plus posées autour du camp ; elles restent
+  autour des lieux lointains et du champ de bataille, là où le monde est réellement dangereux.
+- **Objets du quotidien** — un banc près du feu, un séchoir à herbes dont les bottes se balancent,
+  un seau d'eau, un tonnelet et un tas de bois coupé.
+- **Les trois habitants sont des civils** — un forgeron artisan (tablier de cuir, marteau de forge
+  sur son enclume), un explorateur (sac à dos, chapeau, carte) et un marchand ambulant (besace,
+  charrette). Aucune armure, aucun casque, aucune épée, aucune patrouille, aucune garde de porte,
+  aucun comportement agressif.
+
 ## Nouveautés 3.14 — le camp est habité
 
 Trois PNJ purement décoratifs vivent au camp. Tout tient dans un module isolé, `js/npc.js` :

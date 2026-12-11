@@ -467,11 +467,9 @@ LM.decor = (function () {
                 this._poiProps.push({ kind: 'crate', x: cx, z: cz, rot: r });
             }
             this._poiProps.push({ kind: 'logs', x: -2.5, z: 6.5, rot: 1.6 });
-            // 3.5 — Bannières de guerre : autour du camp et à l'approche de chaque lieu
-            for (let k = 0; k < 6; k++) {
-                const a = k * 1.047 + 0.3;
-                this._poiProps.push({ kind: 'banner', x: Math.cos(a) * 11 + 0.5, z: Math.sin(a) * 11 + 0.5, rot: -a });
-            }
+            // 3.15 — Le camp n'est pas une place d'armes : les bannières de guerre (pique plantée,
+            // casque abandonné) ne cernent plus le camp. Elles restent autour des lieux lointains,
+            // là où le monde est réellement dangereux.
             for (const p of pois) {
                 if (p.type === 'chest') continue;
                 const a = W.hash2(p.x, p.z, 73) * 6.283;
@@ -889,6 +887,37 @@ LM.decor = (function () {
             if (this._gc.material.emissiveIntensity !== undefined)
                 this._gc.material.emissiveIntensity = 0.42 + Math.sin(this._gcT * 1.6) * 0.16;
         },
+        // 3.15 — Objets du quotidien : ce qui fait un village de pionniers plutôt qu'un poste militaire
+        _campComfort(g, B, lam, box, at) {
+            // banc près du feu
+            const by = at(-3.2, 5.6);
+            box(1.5, 0.12, 0.42, 0x8a6338, B.x - 3.2, by + 0.45, B.z + 5.6, 0.25);
+            for (const dx of [-0.55, 0.55]) {
+                box(0.14, 0.42, 0.34, 0x6b4a2b, B.x - 3.2 + dx * 0.95, by + 0.22, B.z + 5.6 + dx * 0.25, 0.25);
+            }
+            // séchoir à herbes : un cadre de bois et des bottes suspendues
+            const hy = at(4.4, -6.2);
+            for (const dx of [-0.9, 0.9]) box(0.1, 1.5, 0.1, 0x6b4a2b, B.x + 4.4 + dx, hy + 0.75, B.z - 6.2, 0);
+            box(2, 0.08, 0.08, 0x7a5430, B.x + 4.4, hy + 1.45, B.z - 6.2, 0);
+            for (let i = 0; i < 4; i++) {
+                const hb = box(0.16, 0.42, 0.1, i % 2 ? 0x6f7a46 : 0x867a3c, B.x + 3.7 + i * 0.5, hy + 1.2, B.z - 6.2, 0);
+                hb.userData.sway = 4 + i;
+            }
+            // seau d'eau et tonnelet de réserve
+            const wy = at(-1.6, 6.8);
+            const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.3, 8), lam(0x7a5430));
+            bucket.position.set(B.x - 1.6, wy + 0.15, B.z + 6.8); g.add(bucket);
+            const water = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 8), lam(0x3f6b86));
+            water.position.set(B.x - 1.6, wy + 0.29, B.z + 6.8); g.add(water);
+            // tas de bois coupé
+            const ly = at(2.6, 6.4);
+            for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) {
+                const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 7), lam(r % 2 ? 0x7a5430 : 0x6b4a2b));
+                lg.rotation.z = Math.PI / 2;
+                lg.position.set(B.x + 2.6 + (i - (2 - r) / 2) * 0.24, ly + 0.11 + r * 0.21, B.z + 6.4);
+                g.add(lg);
+            }
+        },
         _initCampLife() {
             this._camp = null;
             if (LM.world.mode !== 'survival') return;
@@ -940,6 +969,7 @@ LM.decor = (function () {
                 const c = box(0.62, 0.72 + (i % 2) * 0.2, 0.03, clothC[i], lx - 1.5 + i * 1.0, ly + 1.62 - (i % 2) * 0.1, lz, 0);
                 c.userData.sway = i;
             }
+            this._campComfort(g, B, lam, box, at);
             // poules : un corps, une tête, une crête ; elles marchent en petits cercles
             const hens = [];
             for (let i = 0; i < 4; i++) {
