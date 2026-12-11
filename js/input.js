@@ -23,6 +23,9 @@ LM.input = {
 
     // Déplacement voulu (-1..1)
     get move() {
+        // 3.21 : pendant le Mode Observateur, le clavier et le joystick humains sont ignorés.
+        // Le bot écrit dans joy et touchJump comme le ferait une main.
+        if (this.botLock) return { mx: this.joy.x, mz: this.joy.y };
         const k = this.keys;
         let mx = 0, mz = 0;
         if (k.KeyW || k.ArrowUp) mz += 1;
@@ -32,9 +35,9 @@ LM.input = {
         if (Math.abs(this.joy.x) > 0.12 || Math.abs(this.joy.y) > 0.12) { mx += this.joy.x; mz -= this.joy.y; }
         return { mx: Math.max(-1, Math.min(1, mx)), mz: Math.max(-1, Math.min(1, mz)) };
     },
-    get jump() { return !!(this.keys.Space || this.touchJump); },
+    get jump() { return this.botLock ? !!this.touchJump : !!(this.keys.Space || this.touchJump); },
     get down() { return !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.keys.ControlLeft || this.touchDown); },
-    get mining() { return this.primary || this.touchPrimary; },
+    get mining() { return this.botLock ? !!this.touchPrimary : (this.primary || this.touchPrimary); },
 
     consumeLook() { const d = [this.lookDX, this.lookDY]; this.lookDX = 0; this.lookDY = 0; return d; },
 

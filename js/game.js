@@ -496,6 +496,12 @@ LM.game = {
         $('btn-camp-menu').addEventListener('click', () => this.openCamp());
         $('btn-camp').addEventListener('click', () => { if (LM.ui.isOpen('panel-camp')) LM.ui.close(); else this.openCamp(); });
         $('btn-goals').addEventListener('click', () => { LM.ui.renderGoals(); LM.ui.open('panel-goals'); });
+        const bb = $('btn-bot');
+        if (bb) bb.addEventListener('click', () => {
+            LM.bot.toggle();
+            bb.textContent = LM.t(LM.bot.on ? 'bot.stop' : 'bot.start');
+            if (LM.bot.on) LM.ui.close();
+        });
         $('btn-mode-survival').addEventListener('click', () => { if (this.mode !== 'survival') { this.startMode('survival'); this._refreshPauseMenu(); LM.ui.toast(LM.t('msg.modeSurvival')); } });
         $('btn-mode-creative').addEventListener('click', () => { if (this.mode !== 'creative') { this.startMode('creative'); this._refreshPauseMenu(); LM.ui.toast(LM.t('msg.modeCreative')); } });
         $('btn-day').addEventListener('click', () => this.setTime(0.5));
@@ -2415,9 +2421,18 @@ LM.game = {
     // =========================================================
     // BOUCLE PRINCIPALE
     // =========================================================
+    // 3.21 — La boucle est séparée en deux : une image affichée, et un pas de simulation.
+    // Le mode Observateur peut ainsi rejouer plusieurs pas par image (×2, ×4, ×8) sans
+    // allonger le pas de temps : la physique reste exactement celle d'une partie normale.
     _loop() {
         requestAnimationFrame(() => this._loop());
-        const rawDt = this.clock.getDelta();
+        this._tick(false);
+        const sp = (LM.bot && LM.bot.on && !this.paused) ? Math.max(1, LM.bot.speed | 0) : 1;
+        for (let i = 1; i < sp; i++) this._tick(true);
+    },
+
+    _tick(extra) {
+        const rawDt = extra ? (this._lastRaw || 0.016) : (this._lastRaw = this.clock.getDelta());
         const dt = Math.min(rawDt, 0.1);
         this.time += dt;
         const P = LM.player;
@@ -2433,6 +2448,7 @@ LM.game = {
         if (!paused) {
             // Aide affichée au premier moment de jeu réel (pas sous l'écran « Clique pour jouer »)
             if (!this.settings.hintSeen && !this._hintShown) { this._hintShown = true; LM.ui.showHint(); }
+            if (LM.bot && LM.bot.on) LM.bot.update(dt);        // 3.21 : le bot remplit les entrées
             const [ldx, ldy] = LM.input.consumeLook();
             const k = this.settings.sensitivity * 0.00028;
             P.look(ldx * k, ldy * k);
@@ -2538,7 +2554,7 @@ LM.game = {
             if (this.settings.showFps) LM.ui.setFps(Math.round(this._fpsFrames / this._fpsT) + ' FPS · ' + LM.world.chunks.size + ' ch · ' + this.renderer.info.render.calls + ' dc');
             this._fpsFrames = 0; this._fpsT = 0;
         }
-        this.renderer.render(this.scene, this.camera);
+        if (!extra) this.renderer.render(this.scene, this.camera);   // 3.21 : les pas rejoués ne redessinent pas
     },
 };
 

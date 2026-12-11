@@ -35,6 +35,65 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.21 — Mode Observateur IA
+
+Un joueur artificiel que l'on peut lancer depuis les Réglages, pour observer et équilibrer.
+
+### Il ne triche pas
+
+Le bot n'agit jamais sur le monde directement : il écrit dans `LM.input`, exactement là où
+arrivent le clavier et le joystick. Il marche, saute, vise et mine par les mêmes fonctions que
+le joueur, subit les mêmes dégâts, la même faim, les mêmes monstres, et paie le même prix pour
+tout. Pendant qu'il joue, les entrées humaines sont ignorées (`LM.input.botLock`).
+
+Sa perception est bornée à 14 blocs autour de lui — ce qu'il a sous les yeux — plus ce que
+l'interface montre réellement : quêtes en cours, lueur de curiosité, éclats disponibles. Il ne
+connaît pas un lieu qu'il n'a jamais approché, ne mine pas un bloc enterré qu'il ne voit pas,
+et ne casse rien au-dessus du niveau de sa pioche.
+
+Vérifié sur trois minutes en ×4 : écart maximal entre deux relevés de 250 ms = 4,92 blocs,
+soit la vitesse de marche sur quatre pas de simulation. **Zéro téléportation.**
+
+### Hiérarchie de décision
+
+Survie et déplacement, puis récolte, puis quêtes, puis découvertes, puis exploration libre.
+Il rentre vendre quand le sac est plein, mange quand il a faim, et ne rentre la nuit que s'il
+est entamé ou si une créature approche — pas systématiquement.
+
+Deux garde-fous pour que le comportement reste crédible : il ne démonte pas son propre camp
+(rien dans un rayon de 16 blocs de la base), et il se lasse d'un même filon au bout d'une
+quinzaine de décisions, comme un joueur qui va voir ailleurs.
+
+### Profils
+
+Mineur, Explorateur ou Équilibré. Le profil oriente ce qu'il mine et l'ordre dans lequel il
+investit ses éclats dans l'arbre de talents. Il est affiché en permanence.
+
+### Tableau d'observation
+
+Panneau en temps réel : temps de session et vitesse, profil, rang et total de talents, talents
+investis et éclats, quêtes rendues, contenu du sac, distance, blocs extraits, lieux rares,
+espèces vues, événement en cours, objectif et décision courante.
+
+À l'arrêt, un résumé de session est affiché et écrit dans la console : durée, blocs extraits,
+pièces gagnées, quêtes, lieux rares, espèces, talents pris et rang atteint, distance, zones
+explorées.
+
+### Accélération et caméras
+
+×1, ×2, ×4, ×8 : la boucle est séparée en « une image affichée » et « un pas de simulation ».
+Les pas rejoués utilisent le même pas de temps qu'une partie normale et ne redessinent pas la
+scène — la physique reste identique, seul le temps passe plus vite.
+
+Quatre vues : Suivi (caméra du jeu), Libre (orbite lente), Carte (vue aérienne) et Cinéma
+(cadrage qui change selon ce que fait le bot).
+
+### Première observation utile
+
+En trois minutes à ×4, la première version passait 78 % de son temps à rentrer au camp dès la
+tombée de la nuit. Après assouplissement de la règle : 45 % de récolte, 40 % d'exploration,
+6 % de faune, 6 % de survie, 3 % de quêtes — et 281 blocs parcourus au lieu de 102.
+
 ## Nouveautés 3.20 — rangs, titres et parcours
 
 Système de prestige entièrement déduit de l'existant : aucun compteur n'est dupliqué, et tout
