@@ -1083,101 +1083,7 @@ LM.decor = (function () {
         // ---------------- 3.8 : l'armée au loin (deux lignes qui s'affrontent) ----------------
         // Des centaines de combattants dessinés en quelques appels : ils n'ont pas d'intelligence,
         // ils donnent la masse de la bataille autour de l'arène où le joueur se bat vraiment.
-        _initArmy() {
-            this._army = null;
-            const W = LM.world;
-            const bf = W.allPois().find(p => p.type === 'battlefield');
-            if (!bf) return;
-            const lam = (o) => new THREE.MeshLambertMaterial(o);
-            const soldier = tiltedBoxes([
-                { x: 0, y: 0.5, z: 0, w: 0.5, h: 0.62, d: 0.32, c: '#ffffff' },        // torse (teinté par instance)
-                { x: 0, y: 1.12, z: 0, w: 0.34, h: 0.3, d: 0.34, c: '#c49a6c' },       // tête
-                { x: 0, y: 1.34, z: 0, w: 0.4, h: 0.16, d: 0.4, c: '#9aa0ab' },        // casque
-                { x: -0.36, y: 0.52, z: 0.04, w: 0.1, h: 0.56, d: 0.44, c: '#6e4a2a' }, // bouclier
-                { x: 0.3, y: 0.62, z: 0, w: 0.08, h: 1.5, d: 0.08, rz: -0.5, c: '#8c93a0' },  // pique levée
-                { x: -0.14, y: 0.08, z: 0, w: 0.16, h: 0.46, d: 0.16, c: '#2b3345' },
-                { x: 0.14, y: 0.08, z: 0, w: 0.16, h: 0.46, d: 0.16, c: '#2b3345' },
-            ]);
-            const horse = tiltedBoxes([
-                { x: 0, y: 0.85, z: 0, w: 0.46, h: 0.58, d: 1.35, c: '#ffffff' },       // corps
-                { x: 0, y: 1.2, z: 0.75, w: 0.3, h: 0.34, d: 0.4, c: '#4a3524' },       // encolure
-                { x: 0, y: 1.3, z: 1.0, w: 0.26, h: 0.26, d: 0.4, c: '#3b2a1c' },       // tête
-                { x: -0.18, y: 0.3, z: 0.5, w: 0.14, h: 0.6, d: 0.14, c: '#2f2218' },
-                { x: 0.18, y: 0.3, z: 0.5, w: 0.14, h: 0.6, d: 0.14, c: '#2f2218' },
-                { x: -0.18, y: 0.3, z: -0.5, w: 0.14, h: 0.6, d: 0.14, c: '#2f2218' },
-                { x: 0.18, y: 0.3, z: -0.5, w: 0.14, h: 0.6, d: 0.14, c: '#2f2218' },
-                { x: 0, y: 1.45, z: -0.1, w: 0.44, h: 0.56, d: 0.3, c: '#55607a' },     // cavalier
-                { x: 0, y: 2.02, z: -0.1, w: 0.34, h: 0.3, d: 0.34, c: '#c49a6c' },
-                { x: 0, y: 2.24, z: -0.1, w: 0.4, h: 0.16, d: 0.4, c: '#9aa0ab' },
-                { x: 0.34, y: 1.5, z: 0.1, w: 0.08, h: 1.7, d: 0.08, rz: -0.35, c: '#8c93a0' },
-            ]);
-            const inst = (geo, n) => {
-                const m = new THREE.InstancedMesh(geo, lam({ vertexColors: true }), n);
-                m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
-                m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-                m.frustumCulled = false;
-                m.visible = false;
-                this.scene.add(m);
-                return m;
-            };
-            const FOOT = 320, HORSE = 42;
-            const army = { bf, foot: inst(soldier, FOOT), horse: inst(horse, HORSE), men: [], riders: [], t: 0 };
-            // Deux lignes concentriques qui se chargent : les alliés (bleu) tiennent le cercle intérieur,
-            // l'ennemi (rouge) presse depuis l'extérieur. La ligne de front est visible sous tous les angles.
-            const place = (list, n, inner, mid, outer) => {
-                for (let i = 0; i < n; i++) {
-                    const side = i % 2;                                   // 0 : camp du joueur · 1 : l'ennemi
-                    const a = (i * 2.399) % 6.283;
-                    const t = W.hash3(i, side, 3, C.SEED + 51);
-                    const r = side ? mid + 1 + t * (outer - mid) : inner + t * (mid - inner);
-                    list.push({
-                        a, r, side,
-                        push: (side ? -1 : 1) * (0.7 + W.hash3(i, 7, side, C.SEED + 52) * 1.7),   // chacun charge vers l'autre ligne
-                        x: bf.x + Math.cos(a) * r, z: bf.z + Math.sin(a) * r,
-                        ph: W.hash3(i, 1, 2, C.SEED + 53) * 6.283,
-                        sp: 0.7 + W.hash3(i, 5, 9, C.SEED + 54) * 0.9,
-                        col: side ? [0.45, 0.15, 0.15] : [0.2, 0.28, 0.45],   // rouge contre bleu
-                        gy: null,
-                    });
-                }
-            };
-            place(army.men, FOOT, 26, 33, 40);
-            place(army.riders, HORSE, 29, 35, 44);
-            this._army = army;
-        },
 
-        _updateArmy(dt, P) {
-            const A = this._army;
-            if (!A) return;
-            const near = Math.hypot(P.x - A.bf.x, P.z - A.bf.z) < 95;
-            A.foot.visible = A.horse.visible = near;
-            if (!near) return;
-            A.t += dt;
-            const W = LM.world, m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
-            const run = (list, mesh, scale) => {
-                let n = 0;
-                for (const u of list) {
-                    // va-et-vient de la mêlée : chacun avance et recule sur son axe, à son rythme
-                    const sw = Math.sin(A.t * u.sp + u.ph);
-                    const ux = Math.cos(u.a), uz = Math.sin(u.a);
-                    const x = u.x + ux * sw * u.push, z = u.z + uz * sw * u.push;
-                    if (u.gy === null) { u.gy = W.groundAt(u.x, u.z); if (u.gy === null) continue; }   // calculé une fois
-                    const g = u.gy;
-                    q.setFromAxisAngle(v.set(0, 1, 0), Math.atan2(u.side ? -ux : ux, u.side ? -uz : uz) + sw * 0.25);
-                    m.compose(v.set(x, g + Math.abs(sw) * 0.08, z), q, sc.set(scale, scale, scale));
-                    mesh.setMatrixAt(n, m);
-                    mesh.instanceColor.array[n * 3] = u.col[0];
-                    mesh.instanceColor.array[n * 3 + 1] = u.col[1];
-                    mesh.instanceColor.array[n * 3 + 2] = u.col[2];
-                    n++;
-                }
-                mesh.count = n;
-                mesh.instanceMatrix.needsUpdate = true;
-                mesh.instanceColor.needsUpdate = true;
-            };
-            run(A.men, A.foot, 1);
-            run(A.riders, A.horse, 1);
-        },
 
         // ---------------- Repères visibles de loin ----------------
         _initLandmarks() {
@@ -1516,9 +1422,8 @@ LM.decor = (function () {
                 this._rebuild(P.x, P.z);
             }
             this._updateLandmarks(P.x, P.z, ctx.fog, ctx.night);
-            if (this._army === undefined) this._initArmy();        // 3.8 : l'armée du champ de bataille
             if (!ctx.paused) {
-                this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night);
+                this._updateDust(dt, P, ctx.night);
                 this._updateCampfire(dt, P); this._updatePortalFx(dt, P); this._updateCampLife(dt, P); this._updateGiant(dt, P);
                 this._updateHorizon(P, ctx.fog);
             }
@@ -1534,12 +1439,10 @@ LM.decor = (function () {
             for (const L of this._landmarks) this.scene.remove(L.g);
             this._landmarks = [];
             this._poiProps = null;
-            if (this._army) { this.scene.remove(this._army.foot); this.scene.remove(this._army.horse); }
             if (this._dust) { this.scene.remove(this._dust); this._dust.geometry.dispose(); this._dust.material.dispose(); this._dust = null; }
             if (this._fire) { this.scene.remove(this._fire.g); }
             if (this._camp) { this.scene.remove(this._camp.g); this._camp = undefined; }
             this._fire = undefined;
-            this._army = undefined;                 // 3.8 : l'armée est reconstruite pour le nouveau monde
             if (this._ready) this._initLandmarks();
             this._dirty = true;
         },

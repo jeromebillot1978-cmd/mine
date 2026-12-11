@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.15';
+LM.VERSION = '3.16';
 
 LM.CFG = {
     CHUNK: 16,
@@ -425,7 +425,6 @@ LM.RAID = {
 };
 
 // 3.8 — SOLDATS ALLIÉS : ils se battent à côté du joueur sur le champ de bataille.
-LM.ALLY = { hp: 42, damage: 7, speed: 2.7, size: 0.95, color: 0x3c4a63, helmet: 0x8c93a0, cooldown: 0.9, range: 2.3, guard: 7 };
 
 LM.BATTLE = {
     RADIUS: 17,              // rayon du terrain construit
@@ -433,7 +432,6 @@ LM.BATTLE = {
     LEAVE: 46,               // au-delà : la bataille s'arrête (les tueurs disparaissent)
     MAX_ALIVE: 10,           // tueurs vivants en même temps
     SPAWN_EVERY: 1.6,        // s entre deux arrivées de tueurs
-    ALLIES: [3, 4, 5],       // soldats alliés envoyés à chaque vague
     SHELL_EVERY: [7, 12],    // s entre deux obus d'artillerie
     SHELL: { damage: 26, radius: 4.6, dig: 2.4, maxHard: 2.2 },
     SHELL_WARN: 1.6,         // s entre le sifflement et l'impact

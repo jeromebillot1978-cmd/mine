@@ -35,6 +35,22 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.16 — plus aucun soldat
+
+Le jeu ne contient plus de PNJ de combat, nulle part.
+
+- **Soldats alliés supprimés** — les renforts casqués à plumet et épée qui arrivaient à chaque
+  vague du champ de bataille n'existent plus : `spawnAlly`, `hitAlly`, `nearestFoe`,
+  `_updateAllies`, `_callAllies`, la table `LM.ALLY`, l'entrée `ALLIES` du champ de bataille et
+  le message « Renforts » ont été retirés du code et des deux langues.
+- **Armée de fond supprimée** — les 320 fantassins et 42 cavaliers qui chargeaient à l'horizon du
+  champ de bataille sont retirés (`_initArmy`, `_updateArmy`).
+- **Ciblage retiré** — les tueurs ne cherchent plus de soldat allié : ils s'en prennent au joueur.
+- **Le champ de bataille reste** — vagues, tueurs, artillerie, chef de guerre et récompense
+  fonctionnent comme avant ; le joueur les affronte seul.
+- **Les fortifications du camp restent** — parapet de sacs de sable et postes de guet : ils servent
+  réellement d'abri pendant un assaut, et les retirer changerait les mondes déjà créés.
+
 ## Nouveautés 3.15 — un camp civil
 
 Le camp doit se lire comme un village de pionniers, pas comme une place d'armes.

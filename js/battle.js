@@ -139,7 +139,6 @@ LM.battle = {
         this.state = 'fight';
         this.wave = n; this.kills = 0; this.spawnT = 0.5; this.bossDead = false;
         this.shellT = B.SHELL_EVERY[0];
-        this._callAllies(B.ALLIES[n] || 2);
         if (w.boss) this._spawnBoss(w.boss);
         LM.ui.toast(LM.t('battle.wave', { n: n + 1, total: B.WAVES.length }), 'warn');
         LM.audio.play('quest');
@@ -147,22 +146,6 @@ LM.battle = {
         LM.platform.track('battle_wave', { wave: n + 1 });
     },
 
-    // 3.8 — Renforts : des soldats alliés arrivent du côté du joueur à chaque vague
-    _callAllies(n) {
-        const poi = this.place(), W = LM.world, E = LM.entities, P = LM.player.pos;
-        const base = Math.atan2(P.z - poi.z, P.x - poi.x);
-        let sent = 0;
-        for (let i = 0; i < n * 4 && sent < n; i++) {
-            const a = base + (Math.random() - 0.5) * 1.2, r = 8 + Math.random() * 7;
-            const x = Math.floor(poi.x + Math.cos(a) * r) + 0.5, z = Math.floor(poi.z + Math.sin(a) * r) + 0.5;
-            if (!W.isLoaded(x, z)) continue;
-            const gy = W.groundAt(x, z);
-            if (gy === null || !E._free(x, gy, z)) continue;
-            E.spawnAlly(x, gy, z);
-            sent++;
-        }
-        if (sent) LM.ui.toast(LM.t('battle.allies', { n: sent }), 'gold');
-    },
 
     // 3.8 — Artillerie : un obus siffle, un cercle marque le point de chute, puis tout saute
     _artillery(dt) {
@@ -249,7 +232,6 @@ LM.battle = {
         this.state = 'idle';
         this.wave = 0; this.kills = 0;
         this.cool = B.COOLDOWN;
-        for (const a of LM.entities.allies) a.remove = true;
         g.stats.battles = (g.stats.battles || 0) + 1;
         LM.ui.renderBattle(null);
         LM.ui.toast(LM.t('battle.won'), 'gold');
@@ -262,7 +244,6 @@ LM.battle = {
     _stop(notify) {
         const had = this.state === 'fight' || this.state === 'pending';
         for (const m of LM.entities.monsters) if (m.battle && !m.dead) m.remove = true;
-        for (const a of LM.entities.allies) a.remove = true;
         if (LM.game._clearArena) LM.game._clearArena();
         this.state = 'idle';
         this.wave = 0; this.kills = 0; this.bossDead = false;

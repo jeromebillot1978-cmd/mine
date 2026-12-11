@@ -12,7 +12,6 @@ LM.entities = {
     npcs: [],
     arrows: [],
     bolts: [],              // 3.5 : carreaux tirés par les tireurs (ils visent le joueur)
-    allies: [],             // 3.8 : soldats alliés du champ de bataille
     maxMonsters: 8,
     maxAnimals: 12,
     _geo: {},
@@ -34,10 +33,9 @@ LM.entities = {
         for (const a of this.animals) this.scene.remove(a.group);
         for (const p of this.arrows) this.scene.remove(p.mesh);
         for (const p of this.bolts) this.scene.remove(p.mesh);
-        for (const a of this.allies) this.scene.remove(a.group);
         for (const n of this.npcs) this.scene.remove(n.group);
         this.npcs = [];
-        this.monsters = []; this.animals = []; this.arrows = []; this.bolts = []; this.allies = [];
+        this.monsters = []; this.animals = []; this.arrows = []; this.bolts = [];
     },
 
     _box(w, h, d) {
@@ -135,108 +133,9 @@ LM.entities = {
         armR.add(hold);
     },
     // ================= 3.8 : SOLDATS ALLIÉS =================
-    spawnAlly(x, y, z) {
-        const A = LM.ALLY, s = A.size, group = new THREE.Group();
-        const bodyMat = new THREE.MeshLambertMaterial({ color: A.color, emissive: 0x001018 });
-        const body = new THREE.Mesh(this._box(s * 0.9, s * 1.1, s * 0.7), bodyMat);
-        body.position.y = s * 0.9; group.add(body);
-        const head = new THREE.Mesh(this._box(s * 0.7, s * 0.7, s * 0.7), this._lambert(0xc49a6c));
-        head.position.y = s * 1.75; group.add(head);
-        const helm = new THREE.Mesh(this._box(s * 0.8, s * 0.32, s * 0.8), this._lambert(A.helmet));
-        helm.position.y = s * 2.02; group.add(helm);
-        const plume = new THREE.Mesh(this._box(s * 0.12, s * 0.26, s * 0.4), this._basic(0x2f6fd0));
-        plume.position.y = s * 2.3; group.add(plume);                     // plumet bleu : on reconnaît les siens de loin
-        const armGeo = this._box(s * 0.25, s * 0.7, s * 0.25);
-        const armL = new THREE.Mesh(armGeo, this._lambert(A.color)); armL.position.set(-s * 0.55, s * 1.0, 0);
-        const armR = new THREE.Mesh(armGeo, this._lambert(A.color)); armR.position.set(s * 0.55, s * 1.0, 0);
-        group.add(armL, armR);
-        const legGeo = this._box(s * 0.28, s * 0.45, s * 0.28);
-        const legL = new THREE.Mesh(legGeo, this._lambert(0x2b3345)); legL.position.set(-s * 0.2, s * 0.22, 0);
-        const legR = new THREE.Mesh(legGeo, this._lambert(0x2b3345)); legR.position.set(s * 0.2, s * 0.22, 0);
-        group.add(legL, legR);
-        this._addArm(armR, { arm: 'sword' }, s);
-        const shield = new THREE.Mesh(this._box(s * 0.12, s * 0.75, s * 0.6), this._lambert(0x6e2626));
-        shield.position.set(-s * 0.72, s * 1.0, s * 0.1); group.add(shield);
-        this._shadow(group, s);
-        group.position.set(x, y, z);
-        this.scene.add(group);
-        const a = Object.assign({
-            group, body, bodyMat, armL, armR, legL, legR, isAlly: true,
-            hp: A.hp, maxHp: A.hp, speed: A.speed, damage: A.damage,
-            vy: 0, attackCd: 1, walk: 0, hitFlash: 0, dead: false, deathTimer: 0, spawnT: 0.45,
-        }, this._hpBar(group, s * 2.5));
-        this._updateHp(a);
-        this.allies.push(a);
-        return a;
-    },
 
-    hitAlly(a, damage) {
-        if (a.dead) return false;
-        a.hp -= damage;
-        a.hitFlash = 0.15;
-        this._updateHp(a);
-        if (a.hp <= 0) { a.dead = true; a.deathTimer = 0.9; a.hpSprite.visible = false; return true; }
-        return false;
-    },
 
-    // Ennemi le plus proche d'un point (les alliés ne frappent que les créatures hostiles)
-    nearestFoe(x, z, max) {
-        let best = null, bd = max;
-        for (const m of this.monsters) {
-            if (m.dead) continue;
-            const p = m.group.position, d = Math.hypot(p.x - x, p.z - z);
-            if (d < bd) { bd = d; best = m; }
-        }
-        return best;
-    },
 
-    _updateAllies(dt, ctx) {
-        const P = ctx.player.pos, A = LM.ALLY;
-        for (let i = this.allies.length - 1; i >= 0; i--) {
-            const a = this.allies[i], p = a.group.position;
-            if (a.dead) {
-                a.deathTimer -= dt;
-                a.group.rotation.z += dt * 3;
-                p.y -= dt * 0.6;
-                if (a.deathTimer <= 0) { this.scene.remove(a.group); a.bodyMat.dispose(); a.hpTex.dispose(); a.hpMat.dispose(); this.allies.splice(i, 1); }
-                continue;
-            }
-            if (a.remove || Math.hypot(P.x - p.x, P.z - p.z) > 90) { this.scene.remove(a.group); this.allies.splice(i, 1); continue; }
-            if (a.hitFlash > 0) { a.hitFlash -= dt; a.bodyMat.emissive.setHex(a.hitFlash > 0 ? 0xff0000 : 0x001018); }
-            a.attackCd -= dt;
-            const foe = this.nearestFoe(p.x, p.z, 26);
-            let mx = 0, mz = 0;
-            if (foe) {
-                const fp = foe.group.position, dx = fp.x - p.x, dz = fp.z - p.z, d = Math.hypot(dx, dz);
-                if (d > A.range) { mx = dx / (d || 1); mz = dz / (d || 1); }
-                else if (a.attackCd <= 0 && Math.abs(fp.y - p.y) < 2.2) {
-                    a.attackCd = A.cooldown;
-                    a.armR.rotation.x = -1.5;
-                    LM.audio.play('hit');
-                    if (this.hitMonster(foe, a.damage, p)) LM.game._onKill(foe);
-                }
-            } else {                                        // sans ennemi : il reste près du joueur
-                const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz);
-                if (d > A.guard) { mx = dx / d; mz = dz / d; }
-            }
-            for (const o of this.allies) {                  // les soldats ne se marchent pas dessus
-                if (o === a || o.dead) continue;
-                const ox = p.x - o.group.position.x, oz = p.z - o.group.position.z, od = ox * ox + oz * oz;
-                if (od < 0.9 && od > 1e-6) { const l = Math.sqrt(od); mx += ox / l * 0.6; mz += oz / l * 0.6; }
-            }
-            if (mx || mz) {
-                const moved = this._move(a, mx * a.speed * dt, mz * a.speed * dt, dt);
-                if (!moved && a.onGround) a.vy = 7.5;
-                a.group.rotation.y = Math.atan2(mx, mz);
-                a.walk += dt * 9;
-                a.armL.rotation.x = Math.sin(a.walk) * 0.6;
-                if (a.attackCd < A.cooldown * 0.7) a.armR.rotation.x = -Math.sin(a.walk) * 0.6;
-                a.legL.rotation.x = -Math.sin(a.walk) * 0.5;
-                a.legR.rotation.x = Math.sin(a.walk) * 0.5;
-            }
-            this._gravity(a, dt);
-        }
-    },
 
     // 3.11 — Ombre portée : une tache sombre sous la créature. Elle ancre le personnage au sol
     // et c'est souvent elle qu'on voit en premier dans l'herbe haute ou la nuit.
@@ -521,33 +420,6 @@ LM.entities = {
                 if (m.chaseT > 40 && !m.boss && !hunt) { m.giveUp = 25; m.chaseT = 0; m.event = null; }
                 if (hunt) { m.lastSeen = [P.x, P.z]; m.searchT = (LM.BATTLE && LM.BATTLE.HIDE_SEARCH) || 9; }
             } else if (hunt && m.searchT > 0) m.searchT -= dt;
-            // 3.8 — Les tueurs s'en prennent au soldat allié le plus proche quand il est devant eux
-            if (this.allies.length && ctx.damageEnabled && !inSafe) {
-                let foe = null, bd = 11;
-                for (const al of this.allies) {
-                    if (al.dead) continue;
-                    const ap = al.group.position, d = Math.hypot(ap.x - p.x, ap.z - p.z);
-                    if (d < bd) { bd = d; foe = al; }
-                }
-                if (foe && bd < dist) {
-                    const fp = foe.group.position, fx = fp.x - p.x, fz = fp.z - p.z;
-                    if (bd > 1.3) {
-                        this._move(m, fx / bd * m.speed * dt, fz / bd * m.speed * dt, dt);
-                        m.group.rotation.y = Math.atan2(fx, fz);
-                        m.walk += dt * 9;
-                        m.armL.rotation.x = Math.sin(m.walk) * 0.6;
-                        m.legL.rotation.x = -Math.sin(m.walk) * 0.5;
-                        m.legR.rotation.x = Math.sin(m.walk) * 0.5;
-                    } else if (m.attackCd <= 0) {
-                        m.attackCd = 1.0;
-                        m.armR.rotation.x = -1.5;
-                        if (T.explode) { this._blowUp(m, ctx); continue; }
-                        this.hitAlly(foe, m.damage);
-                    }
-                    this._gravity(m, dt);
-                    continue;
-                }
-            }
             // Fouille : le tueur court à la dernière position connue du joueur caché, puis rôde autour
             const searching = !chasing && hunt && m.searchT > 0 && m.lastSeen && !playerSafe && !inSafe;
             let mx = 0, mz = 0;
@@ -646,7 +518,6 @@ LM.entities = {
             this._gravity(a, dt);
         }
 
-        this._updateAllies(dt, ctx);
         this._updateArrows(dt, ctx);
         this._updateBolts(dt, ctx);
     },

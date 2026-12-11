@@ -488,7 +488,6 @@ LM_LANG.en = {
     'battle.waveTitle': 'Wave {n} / {total}',
     'battle.left': '{n} killers left',
     'battle.bossLeft': 'Take down the Warlord!',
-    'battle.allies': 'Reinforcements: {n} soldiers are coming!',
     'battle.won': 'Battlefield won!',
     'battle.reward': 'War spoils',
     'battle.leftArena': 'You left the battlefield.',
