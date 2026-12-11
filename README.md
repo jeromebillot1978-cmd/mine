@@ -35,6 +35,40 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## 3.21.3 — le bot fait tout ce qu'un joueur fait
+
+### La cause racine des blocages
+
+Ce n'était ni le saut ni la marche : **un panneau ouvert met le jeu en pause**, donc la boucle du
+bot ne tournait plus du tout. Carte de récompense, coffre de session, offre de pub — le bot restait
+figé devant, sans rien pouvoir faire, parfois trois minutes d'affilée. Mesuré en traçant les appels :
+une seule décision en seize secondes. Il réclame ou ferme désormais, comme un joueur. Après
+correction : 275 décisions sur la même durée, et le plus long arrêt tombe de 190 s à **6 s**.
+
+### Ce qu'il sait faire en plus
+
+- **Creuser un puits** — avec une pioche correcte, loin du camp et de jour, il taille un escalier,
+  descend sous −22 où se trouvent rubis, diamant et Lorenite, s'y sert, puis retaille vers le haut
+  pour sortir. Le cap de la galerie est figé au départ : sans cela le bot recalculait « devant moi »
+  pendant qu'il tournait vers le bloc visé et n'appuyait jamais.
+- **Se murer pour la nuit** — loin du camp, menacé, il pose des blocs autour de lui et sur sa tête
+  plutôt que de traverser la nuit à découvert.
+- **Dormir** dans un lit du camp.
+- **Fabriquer à l'établi** autant qu'à la main : pioches, flèches, torches. Le jeu vérifie lui-même
+  la proximité de la station, donc aucun passe-droit.
+- **Poser des torches** quand il fait noir ou qu'il est sous terre, sans y passer tout son stock.
+- **Acheter** une meilleure pioche, une arme s'il se bat souvent, des points de vie s'il meurt trop.
+- **Réclamer ses récompenses** et vider les panneaux qui bloquent la partie.
+- **Décrocher d'un combat** : vingt secondes de bagarre cumulées, puis il rompt et s'éloigne, sinon
+  il passait les deux tiers de la partie à enchaîner les monstres.
+- **Renoncer à vendre** quand le sac reste plein de terre et de pierre, qui ne se vendent pas.
+
+### Mesures, quatre minutes en ×4
+
+754 pièces gagnées, 130 blocs extraits, descente jusqu'à **−21**, 714 blocs parcourus, deux talents
+pris, torches fabriquées et posées, récompenses réclamées. Plus long arrêt **6,5 s**, aucune
+téléportation, aucune erreur.
+
 ## 3.21.2 — le bot joue vraiment : locomotion refaite, combat, achats, construction
 
 Analyse complète de la locomotion et ajout de tout ce qu'un joueur sait faire.
