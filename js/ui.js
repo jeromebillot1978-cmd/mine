@@ -608,12 +608,103 @@ LM.ui = {
         }
         return '';
     },
+    // 3.20 — Écran des rangs : le parcours du joueur d'un seul coup d'œil.
+    _renderRanks(box, el) {
+        const R = LM.ranks;
+        const g = R.global(), nx = R.nextGlobal(), pct = R.globalPct();
+
+        // --- rang global, en tête ---
+        const head = el('div', 'rank-hero');
+        const t = el('div', 'rank-name', LM.t('rank.' + g.id));
+        t.style.color = g.color;
+        head.appendChild(t);
+        head.appendChild(el('div', 'rank-sub', LM.t('rank.total', { n: R.total() })));
+        const bar = el('div', 'rank-bar');
+        const fillEl = el('i'); fillEl.style.width = pct + '%'; fillEl.style.background = g.color;
+        bar.appendChild(fillEl);
+        head.appendChild(bar);
+        head.appendChild(el('div', 'rank-next', nx
+            ? LM.t('rank.toNext', { name: LM.t('rank.' + nx.id), n: nx.min - R.total(), p: pct })
+            : LM.t('rank.maxed')));
+        box.appendChild(head);
+
+        // --- les trois branches ---
+        const rows = el('div', 'rank-rows');
+        const ligne = (titre, valeur, detail) => {
+            const r = el('div', 'rank-row');
+            r.append(el('div', 'rank-row-k', titre), el('div', 'rank-row-v', valeur));
+            if (detail) r.appendChild(el('div', 'rank-row-d', detail));
+            rows.appendChild(r);
+        };
+        for (const k of ['miner', 'explorer']) {
+            const id = R.branch(k), L = LM.talents.level(k);
+            ligne(LM.t('talent.' + k), id ? LM.t('title.' + id) : LM.t('rank.none'),
+                L + ' / ' + LM.TALENT_MAX);
+        }
+        const cr = R.camp(), cn = R.nextCamp();
+        ligne(LM.t('talent.camp'), LM.t('title.' + cr.id),
+            R.campLevels() + ' / 50' + (cn ? ' · ' + LM.t('rank.toNextShort', { n: cn.min - R.campLevels() }) : ''));
+        box.appendChild(rows);
+
+        // --- titres spéciaux : obtenus en clair, à obtenir en grisé ---
+        box.appendChild(el('h3', 'tal-sub', LM.t('rank.titles')));
+        const tw = el('div', 'rank-titles');
+        for (const def of LM.TITLES) {
+            const ok = R.has(def.id);
+            const chip = el('span', 'rank-chip' + (ok ? ' on' : ''), LM.t('title.' + def.id));
+            chip.title = LM.t('title.' + def.id + '.how');
+            tw.appendChild(chip);
+        }
+        box.appendChild(tw);
+
+        // --- récompenses visuelles ---
+        box.appendChild(el('h3', 'tal-sub', LM.t('rank.rewards')));
+        const rw = el('div', 'rank-rows');
+        const recompenses = [
+            ['rank.rw.color', R.total() >= 3],
+            ['rank.rw.bag', R.total() >= 10],
+            ['rank.rw.pick', R.hasGoldPick()],
+            ['rank.rw.aura', R.hasAura()],
+            ['rank.rw.badge', R.showsBadge()],
+        ];
+        for (const [k, ok] of recompenses) {
+            const r = el('div', 'rank-row' + (ok ? ' got' : ''));
+            r.append(el('div', 'rank-row-k', LM.t(k)), el('div', 'rank-row-v', LM.t(ok ? 'rank.got' : 'rank.locked')));
+            rw.appendChild(r);
+        }
+        box.appendChild(rw);
+
+        // --- parcours chiffré ---
+        box.appendChild(el('h3', 'tal-sub', LM.t('rank.journey')));
+        const s2 = R.summary();
+        const grid = el('div', 'rank-stats');
+        const cases = [
+            ['rank.s.talents', s2.talents], ['rank.s.quests', s2.quests],
+            ['rank.s.meteors', s2.meteors], ['rank.s.mines', s2.mines],
+            ['rank.s.altars', s2.altars], ['rank.s.animals', s2.animals],
+            ['rank.s.species', s2.species + ' / 5'], ['rank.s.relics', s2.relics + ' / 4'],
+            ['rank.s.mined', s2.mined], ['rank.s.dist', s2.dist + ' m'],
+        ];
+        for (const [k, v] of cases) {
+            const c = el('div', 'rank-stat');
+            c.append(el('b', '', String(v)), el('span', '', LM.t(k)));
+            grid.appendChild(c);
+        }
+        box.appendChild(grid);
+    },
+
     // 3.19 — Arbre de progression : trois branches, et les quêtes courtes en cours.
     // Le camp est déjà une branche à part entière (cinq bâtiments, dix niveaux) :
     // l'arbre la montre et renvoie vers son onglet plutôt que de la dupliquer.
     _renderTalents(box, el) {
         const g = LM.game;
         const head = el('div', 'tal-head');
+        const rg = LM.ranks.global();
+        const badge = el('div', 'tal-rank', LM.t('rank.' + rg.id));
+        badge.style.color = rg.color;
+        badge.style.borderColor = rg.color;
+        badge.addEventListener('click', () => { this._campTab = 'ranks'; this.renderCamp(); });
+        head.appendChild(badge);
         head.appendChild(el('div', 'tal-shards', LM.t('talent.shards', { n: LM.talents.shards() })));
         head.appendChild(el('p', 'camp-intro', LM.t('talent.intro')));
         box.appendChild(head);
@@ -684,6 +775,7 @@ LM.ui = {
         if (this._campTab === 'dex') return this._renderDex(box, el);
         if (this._campTab === 'missions') return this._renderMissions(box, el);
         if (this._campTab === 'talents') return this._renderTalents(box, el);
+        if (this._campTab === 'ranks') return this._renderRanks(box, el);
         box.appendChild(el('p', 'camp-intro', LM.t('camp.intro')));
         for (const k of LM.BUILDING_KEYS) {
             const L = LM.camp.level(k), max = L >= LM.CAMP_MAX;

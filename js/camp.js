@@ -104,6 +104,7 @@ LM.camp = {
         g._refreshHud();
         g.saveGame();
         return true;
+        LM.ranks && LM.ranks.check();   // 3.20 : le camp compte dans le rang global
     },
 
     // ---------------- Effets ----------------

@@ -2509,7 +2509,7 @@ LM.game = {
         LM.npc.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         LM.fauna.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
         LM.wonders.update(paused ? 0 : dt, P.pos, { night: this.isNight(), paused });
-        if (!paused) LM.sidequests.update(dt);
+        if (!paused) { LM.sidequests.update(dt); LM.ranks.update(dt); }
         this._lightsT -= dt;
         if (this._lightsT <= 0) { this._lightsT = 0.5; this._updateTorchLights(); }
         if (!paused) this._flickerTorches(dt);

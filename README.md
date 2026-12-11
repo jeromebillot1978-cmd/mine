@@ -35,6 +35,49 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.20 — rangs, titres et parcours
+
+Système de prestige entièrement déduit de l'existant : aucun compteur n'est dupliqué, et tout
+se range dans `game.stats`, déjà sauvegardé en bloc.
+
+### Rang global
+
+Calculé sur le total des talents débloqués — les deux branches (12 niveaux) plus les cinquante
+niveaux de camp, soit 62 au maximum. Neuf paliers : Vagabond, Prospecteur, Mineur, Explorateur,
+Chercheur de Lorenite, Maître Prospecteur, Gardien des Terres, Seigneur des Mines et Légende de
+LorenMine. L'écran affiche le rang, la barre de progression, ce qui manque pour le suivant et
+le total débloqué.
+
+### Rangs de branche
+
+- **Mineur** : Casseur de Pierre, Fouilleur, Mineur, Foreur, Maître Mineur, Seigneur des Filons.
+- **Explorateur** : Marcheur, Éclaireur, Explorateur, Cartographe, Pionnier, Maître des Horizons.
+- **Camp** : Habitant, Intendant, Bâtisseur, Maître du Camp, Gouverneur, Seigneur du Camp —
+  calculés sur le total des niveaux des cinq bâtiments déjà en place.
+
+### Titres spéciaux
+
+Sept titres définitifs : Chasseur d'Étoiles (première météorite), Archéologue (première mine
+oubliée), Éveillé (premier autel), Ami de la Faune (le cerf), Maître Naturaliste (les cinq
+espèces), Collectionneur (les quatre reliques) et Légende Vivante (les trois lieux d'exception).
+
+### Récompenses visuelles
+
+Sans aucun effet de jeu : couleur de rang dès Prospecteur, icône de sac à Explorateur, **pioche
+dorée** à Maître Mineur, **poussière de Lorenite** autour du joueur à Seigneur des Mines, et
+**badge de titre affiché en permanence** une fois Légende.
+
+### Parcours
+
+Dix chiffres résument la partie : talents, quêtes rendues, météorites, mines, autels, animaux
+observés, espèces, reliques, blocs extraits et distance parcourue.
+
+### Sauvegarde
+
+Quatre clés ajoutées dans `game.stats` (`titles`, `found`, `species`, `dist`), qui est déjà
+sauvegardé : aucune nouvelle plomberie, et une sauvegarde antérieure repart simplement de zéro
+sur ces compteurs sans rien perdre.
+
 ## Nouveautés 3.19 — quêtes courtes et talents permanents
 
 Deux systèmes de progression, greffés sur ce qui existait déjà plutôt que posés à côté.

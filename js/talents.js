@@ -78,6 +78,7 @@ LM.talents = {
         g.talents[k]++;
         LM.talents.applyEffects();
         LM.ui.toast(LM.t('talent.up', { name: LM.t('talent.' + k), n: g.talents[k] }), 'gold');
+        LM.ranks && LM.ranks.check();
         g.saveAll && g.saveAll();
         return true;
     },

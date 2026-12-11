@@ -126,10 +126,14 @@ LM.sidequests = {
     onAnimal(kind) {
         const m = { rabbit: 'sq_rabbit', crow: 'sq_crow', fish: 'sq_fish', deer: 'sq_deer' };
         if (m[kind]) this.bump(m[kind]);
+        LM.ranks && LM.ranks.onSpecies(kind);            // 3.20 : carnet des espèces et titres
     },
     onPoi(type) {
         this.bump('sq_poi');
-        if (type === 'mine' || type === 'altar' || type === 'meteor') this.bump('sq_rare');
+        if (type === 'mine' || type === 'altar' || type === 'meteor') {
+            this.bump('sq_rare');
+            LM.ranks && LM.ranks.onRare(type);           // 3.20 : Chasseur d'Étoiles, Archéologue, Éveillé
+        }
     },
 
     // Suivi continu : distance au camp, profondeur, lac, biomes visités

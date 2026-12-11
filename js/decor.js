@@ -1363,6 +1363,14 @@ LM.decor = (function () {
                     p.s = 0.13 + rnd() * 0.06; const au = rnd() < 0.35; p.r = au ? 0.85 : 0.35; p.g = au ? 0.5 : 0.62; p.b = 0.15; p.a = 0.95;
                 });
                 // Papillons le jour (plaines, forêts)
+                // 3.20 — Récompense du rang Seigneur des Mines : une poussière de Lorenite
+                // accompagne le joueur. Discrète, et sans aucun effet de jeu.
+                if (LM.ranks && LM.ranks.hasAura && LM.ranks.hasAura()) emit('aura', 5, A.glow, (p) => {
+                    p.kind = 0; p.max = 1.6 + rnd() * 1.1;
+                    p.x = P.x + (rnd() - 0.5) * 1.5; p.z = P.z + (rnd() - 0.5) * 1.5; p.y = P.y - 1.1 + rnd() * 1.6;
+                    p.vx = (rnd() - 0.5) * 0.2; p.vy = 0.3 + rnd() * 0.35; p.vz = (rnd() - 0.5) * 0.2;
+                    p.s = 0.055 + rnd() * 0.05; p.r = 1; p.g = 0.78; p.b = 0.34; p.a = 0.75;
+                });
                 // 3.13 — Pollen : de fines poussières dorées montent dans les rais de lumière, le jour.
                 if (day > 0.35 && (biome === 'forest' || biome === 'plains') && !zone) emit('pollen', 7, A.glow, (p) => {
                     p.kind = 0; p.max = 5 + rnd() * 4;

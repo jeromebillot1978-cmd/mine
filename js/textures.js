@@ -368,6 +368,18 @@ LM.tex = {
 
     // ---------------- Icônes d'interface (data URL, mises en cache) ----------------
     icon(key) {
+        // 3.20 — Récompense du rang Maître Mineur : la pioche s'affiche dorée.
+        // Purement visuel : la pioche reste la même, seul son icône change.
+        if (key.endsWith('_pickaxe') && LM.ranks && LM.ranks.hasGoldPick && LM.ranks.hasGoldPick()) {
+            const dore = key + '#or';
+            if (this._icons[dore]) return this._icons[dore];
+            const cvg = document.createElement('canvas');
+            cvg.width = cvg.height = 32;
+            const cg = cvg.getContext('2d');
+            cg.imageSmoothingEnabled = false;
+            this._drawPickaxe(cg, '#f5c542', 32);
+            return (this._icons[dore] = cvg.toDataURL());
+        }
         if (this._icons[key]) return this._icons[key];
         const S = 32;
         const cv = document.createElement('canvas');
