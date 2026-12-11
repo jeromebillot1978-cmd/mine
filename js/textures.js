@@ -19,7 +19,7 @@ LM.tex = {
         'trader_top', 'lava', 'obsidian', 'cactus_side', 'cactus_top', 'bench_top', 'bench_side', 'furnace_top', 'furnace_side', 'apple_leaves',
         'basalt', 'basalt_top', 'crystal_block', 'mossy_bricks', 'fragile_stone', 'toxic_rock', 'chest_side', 'chest_top', 'relic',
         'window', 'door_bottom', 'door_top', 'bed_top', 'bed_side',
-        'sandbag', 'sandbag_top',
+        'sandbag', 'sandbag_top', 'corrupted_stone',
     ],
 
     // Générateur pseudo-aléatoire déterministe (mêmes textures à chaque lancement)
@@ -186,11 +186,25 @@ LM.tex = {
             // 2.2 : biome Volcan (basalte), biome Cristal, ruines
             case 'basalt': { noiseFill('#2a2628', 0.28); for (let x = 3; x < T; x += 5) for (let y = 0; y < T; y++) if (r() < 0.7) px(x, y, shade(this._hex('#1a1718'), 1)); break; }
             case 'basalt_top': noiseFill('#332d2e', 0.32); speckles('#ff5a1a', '#ffb347', 1); break;
+            // 3.12 — Lorenite : le cristal passe du bleu à l'or en fusion, signature visuelle du jeu
             case 'crystal_block': {
-                noiseFill('#3b4f6e', 0.22);
+                noiseFill('#3a2a1e', 0.22);
                 for (let n = 0; n < 5; n++) {        // éclats de cristal en diagonale
                     const cx = Math.floor(r() * T), cy = Math.floor(r() * T), len = 3 + Math.floor(r() * 4);
-                    for (let k = 0; k < len; k++) { px((cx + k) % T, (cy + k) % T, this._hex(k % 2 ? '#7fe8ff' : '#e6fdff')); px((cx + k + 1) % T, (cy + k) % T, this._hex('#4fc8e8')); }
+                    for (let k = 0; k < len; k++) { px((cx + k) % T, (cy + k) % T, this._hex(k % 2 ? '#ffb347' : '#fff0c8')); px((cx + k + 1) % T, (cy + k) % T, this._hex('#e07a1e')); }
+                }
+                break;
+            }
+            // Roche corrompue : veines d'or liquide qui courent dans la pierre sombre
+            case 'corrupted_stone': {
+                noiseFill('#3b332c', 0.26);
+                for (let n = 0; n < 4; n++) {
+                    let cx = Math.floor(r() * T), cy = Math.floor(r() * T);
+                    for (let k = 0; k < 9; k++) {
+                        px(cx & 15, cy & 15, this._hex(k % 3 ? '#e08a22' : '#ffd27a'));
+                        px((cx + 1) & 15, cy & 15, this._hex('#8a4a12'));
+                        cx += r() < 0.5 ? 1 : 0; cy += r() < 0.7 ? 1 : -1;
+                    }
                 }
                 break;
             }

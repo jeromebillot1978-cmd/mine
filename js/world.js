@@ -380,17 +380,51 @@
                     if (isWater(tx, tz, raw) || raw <= 4 || raw >= 30) continue;
                     // 2.2 : place dégagée pour le camp de base (rayon 16 autour du comptoir)
                     if (this.mode === 'survival' && tx * tx + tz * tz <= 16 * 16) continue;
-                    const trunk = 4 + Math.floor(hash2(tx, tz, 77) * 3);
+                    // 3.12 — Huit sortes d'arbres : la forêt ne doit plus avoir l'air tamponnée.
+                    // Le tronc reste à sa place d'origine ; seules la hauteur, la largeur, la densité
+                    // du feuillage et l'inclinaison changent.
                     const lx0 = tx - bx, lz0 = tz - bz;
+                    const kind = Math.floor(hash2(tx, tz, C.SEED + 2401) * 8);
+                    const lean = hash2(tx, tz, C.SEED + 2402);
+                    const ox = lean < 0.2 ? -1 : lean > 0.8 ? 1 : 0;              // couronne décalée : rien n'est droit
+                    const oz = hash2(tz, tx, C.SEED + 2403) < 0.18 ? 1 : 0;
+                    if (kind === 6) {                                             // souche abandonnée
+                        set(lx0, h + 1, lz0, ID.oak_wood);
+                        if (hash2(tx, tz, C.SEED + 2404) < 0.4) set(lx0, h + 2, lz0, ID.oak_wood);
+                        continue;
+                    }
+                    if (kind === 7) {                                             // tronc cassé, la cime au sol
+                        const n = 2 + Math.floor(hash2(tx, tz, C.SEED + 2405) * 2);
+                        for (let i = 1; i <= n; i++) set(lx0, h + i, lz0, ID.oak_wood);
+                        for (let k = 1; k <= 3; k++) set(lx0 + k, this._height(tx + k, tz) + 1, lz0, ID.oak_wood, true);
+                        continue;
+                    }
+                    const dead = kind === 4 || kind === 5;                        // arbre mort ou brûlé
+                    const trunk = kind === 0 ? 3 + Math.floor(hash2(tx, tz, 77) * 2)
+                        : kind === 2 ? 7 + Math.floor(hash2(tx, tz, 77) * 4)
+                        : dead ? 4 + Math.floor(hash2(tx, tz, 77) * 4)
+                        : 4 + Math.floor(hash2(tx, tz, 77) * 3);
                     for (let i = 1; i <= trunk; i++) set(lx0, h + i, lz0, ID.oak_wood);
                     const top = h + trunk;
-                    for (let dy = -1; dy <= 2; dy++) {
-                        const r = dy <= 0 ? 2 : 1;
+                    if (dead) {                                                   // branches nues, pas de feuillage
+                        for (const [dx, dz, dy] of [[1, 0, 0], [-1, 0, -1], [0, 1, -2], [0, -1, 1]]) {
+                            if (hash3(tx + dx, top + dy, tz + dz, C.SEED + 2406) > 0.55) continue;
+                            set(lx0 + dx, top + dy, lz0 + dz, ID.oak_wood, true);
+                        }
+                        if (kind === 5) set(lx0, h, lz0, ID.basalt);              // pied brûlé, sol noirci
+                        continue;
+                    }
+                    const wide = kind === 2 || kind === 3 ? 3 : kind === 0 ? 1 : 2;
+                    const full = kind === 3;                                      // feuillage dense : aucun trou
+                    const hi = kind === 2 ? 3 : 2;
+                    for (let dy = -1; dy <= hi; dy++) {
+                        const r = dy <= 0 ? wide : Math.max(1, wide - 1 - (dy > 1 ? 1 : 0));
                         for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
-                            if (dy <= 0 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
-                            if (dy === 2 && Math.abs(dx) + Math.abs(dz) > 1) continue;
+                            if (!full && Math.abs(dx) === r && Math.abs(dz) === r && r > 1) continue;
+                            if (dy === hi && Math.abs(dx) + Math.abs(dz) > 1) continue;
+                            if (!full && hash3(tx + dx, top + dy, tz + dz, C.SEED + 2407) < 0.1) continue;   // trouées
                             const apple = hash3(tx + dx, top + dy, tz + dz, C.SEED + 1234) < 0.12;
-                            set(lx0 + dx, top + dy, lz0 + dz, apple ? ID.apple_leaves : ID.leaves, true);
+                            set(lx0 + dx + ox, top + dy, lz0 + dz + oz, apple ? ID.apple_leaves : ID.leaves, true);
                         }
                     }
                 }
@@ -420,14 +454,40 @@
                 for (let y = top - depth; y < top; y++) set(lx, y, lz, 0);
                 set(lx, top, lz, ID.fragile_stone);
             }
-            // Biome Cristal : aiguilles de cristal (minerai « crystal », pioche en fer minimum)
+            // 3.12 — CORRUPTION LORENITE
+            // Dans la zone cristal, la roche est gagnée par des veines d'or et les aiguilles poussent
+            // en bouquets. Ailleurs, de rares fissures laissent la corruption affleurer : où qu'on aille,
+            // on finit par en croiser une. Tout est tiré de la graine, donc les mondes déjà joués
+            // retrouvent exactement le même sol.
             for (let lz = 0; lz < CS; lz++) for (let lx = 0; lx < CS; lx++) {
                 const x = bx + lx, z = bz + lz;
-                if (hash2(x, z, C.SEED + 8200) >= 0.012 || getZone(x, z) !== 'crystal') continue;
+                const inZone = getZone(x, z) === 'crystal';
+                // Fissure isolée hors zone : un petit foyer de corruption tous les ~300 blocs
+                const fissure = !inZone && fbm(x * 0.013, z * 0.013, C.SEED + 8210, 2) > 0.392;
+                if (!inZone && !fissure) continue;
                 const h = this._height(x, z);
-                if (data[idx(lx, h, lz)] !== ID.stone) continue;
-                const n = 1 + Math.floor(hash2(x, z, C.SEED + 8201) * 4);
+                const top = data[idx(lx, h, lz)];
+                if (!top || top === ID.lava || top === ID.bedrock) continue;
+                // Sol contaminé
+                const c = hash2(x, z, C.SEED + 8211);
+                if (c < (inZone ? 0.3 : 0.45)) set(lx, h, lz, ID.corrupted_stone);
+                // Aiguilles : hautes et groupées dans la zone, isolées sur une fissure
+                const seed = hash2(x, z, C.SEED + 8200);
+                if (seed >= (inZone ? 0.022 : 0.012)) continue;
+                if (top !== ID.stone && top !== ID.grass && top !== ID.dirt && top !== ID.corrupted_stone) continue;
+                const big = hash2(x, z, C.SEED + 8202) < 0.18;
+                const n = (inZone ? 2 : 1) + Math.floor(hash2(x, z, C.SEED + 8201) * (big ? 9 : 4));
                 for (let i = 1; i <= n; i++) set(lx, h + i, lz, ID.crystal_block);
+                // Racines cristallines : le bouquet essaime autour de lui
+                if (big) {
+                    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) {
+                        if (hash3(x + dx, 3, z + dz, C.SEED + 8203) > 0.55) continue;
+                        const hh = this._height(x + dx, z + dz);
+                        const m = 1 + Math.floor(hash3(x + dx, 5, z + dz, C.SEED + 8204) * (n * 0.55));
+                        for (let i = 1; i <= m; i++) set(lx + dx, hh + i, lz + dz, ID.crystal_block);
+                        set(lx + dx, hh, lz + dz, ID.corrupted_stone);
+                    }
+                }
             }
             // Lieux rares et repères (ruines, tour, portail, statue, arbre géant, grotte…)
             for (const poi of this.poisNear(bx + CS / 2, bz + CS / 2, CS / 2 + 30)) this._buildPoi(poi, bx, bz, set);
@@ -898,6 +958,13 @@
                 put(sx * 2, P + 1, 3, ID.oak_wood);
                 put(sx * 2, P + 2, 3, ID.oak_wood);
                 put(sx * 2, P + 3, 3, ID.torch);
+            }
+            // 3.12 — Lanternes suspendues : des perches autour du camp, une flamme au bout.
+            // Ce sont de vraies torches, donc elles éclairent avec le pool de lumières existant.
+            for (const [lx, lz] of [[-7, 5], [7, 5], [-7, -6], [7, -6], [0, 8], [-9, 0], [9, 0]]) {
+                const g = this._height(this.base.x + lx, this.base.z + lz);
+                for (let y = 1; y <= 3; y++) set(this.base.x + lx - bx, g + y, this.base.z + lz - bz, ID.oak_wood);
+                set(this.base.x + lx - bx, g + 4, this.base.z + lz - bz, ID.torch);
             }
         },
 

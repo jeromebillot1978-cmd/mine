@@ -2047,7 +2047,7 @@ LM.game = {
         const haze = this._haze || (this._haze = new THREE.Color());
         const fog = this.scene.fog.color.copy(sky);
         if (zone === 'volcano') { haze.setHex(0x6b2a10); fog.lerp(haze, 0.55); }
-        else if (zone === 'crystal') { haze.setHex(0x3a2a46); fog.lerp(haze, 0.3); }
+        else if (zone === 'crystal') { haze.setHex(0xb07020); fog.lerp(haze, 0.42); }   // air chargé de Lorenite
         else if (P.y < LM.world.surfaceHeight(P.x, P.z) - 6) { haze.setHex(0x2a1b10); fog.lerp(haze, 0.45); }   // sous terre
         else { haze.setHex(0x8a5a30); fog.lerp(haze, 0.14 + this._warF * 0.2); }
         this._updateSkyDome(sky, P, dt);

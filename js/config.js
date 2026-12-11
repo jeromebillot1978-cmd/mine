@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.11';
+LM.VERSION = '3.12';
 
 LM.CFG = {
     CHUNK: 16,
@@ -109,6 +109,8 @@ LM.BLOCKS = [
     { key: 'bed',           hard: 0.6, tier: 0, render: 'shape', bed: true, tex: { top: 'bed_top', side: 'bed_side', bottom: 'planks' } },
     // 3.5 — champ de bataille : sac de sable des barricades (se casse vite, protège des tirs)
     { key: 'sandbag',       hard: 0.8, tier: 0, render: 'opaque', tex: { top: 'sandbag_top', side: 'sandbag', bottom: 'sandbag' } },
+    // 3.12 — Corruption Lorenite : roche gagnée par les veines d'or liquide
+    { key: 'corrupted_stone', hard: 2.6, tier: 1, drop: 'rock', render: 'opaque', tex: { all: 'corrupted_stone' } },
 ];
 // 3.3 — formes des blocs non cubiques (boîtes [x0, y0, z0, x1, y1, z1] dans le bloc)
 LM.blockShape = function (def) {
@@ -140,7 +142,7 @@ LM.CREATIVE_BLOCKS = ['dirt', 'grass', 'stone', 'rock', 'sand', 'snow', 'oak_woo
 // 2.3 — Mode Créatif : blocs supplémentaires débloqués toutes les 2 minutes de construction
 // (Réclamer = 1 bloc, pub récompensée = 2 blocs). Débloqués pour toujours (sauvegarde créative).
 LM.CREATIVE_UNLOCKS = ['mossy_bricks', 'apple_leaves', 'basalt', 'crystal_block', 'obsidian', 'chest', 'cactus', 'workbench', 'furnace',
-    'coal_ore', 'copper_ore', 'iron_ore', 'gold_ore', 'ruby_ore', 'diamond_ore', 'lorenite_ore', 'toxic_rock', 'lava', 'sandbag'];
+    'coal_ore', 'copper_ore', 'iron_ore', 'gold_ore', 'ruby_ore', 'diamond_ore', 'lorenite_ore', 'toxic_rock', 'lava', 'sandbag', 'corrupted_stone'];
 LM.CREATIVE_UNLOCK_EVERY = 120;
 // 3.0 — Monde plat (remplace le Créatif) : terrain plat, blocs en quantité limitée.
 // Casser un bloc le rend ; les pubs récompensées (jamais imposées) donnent des blocs en plus.

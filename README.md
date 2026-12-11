@@ -35,6 +35,19 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## Nouveautés 3.12 — un univers reconnaissable : la corruption Lorenite
+
+Aucune mécanique, aucune économie, aucun combat, aucune quête touchés. Les mondes déjà créés gardent leur sol : tout est tiré de la graine.
+
+- **Corruption Lorenite — la signature du jeu** : le cristal passe du bleu à l'or en fusion. Dans la zone cristal, la roche se couvre de veines dorées (nouveau bloc `corrupted_stone`) et les aiguilles poussent en bouquets jusqu'à 11 blocs, qui essaiment des racines cristallines autour d'eux. Hors zone, de rares **fissures** (4 % de la surface) laissent la corruption affleurer : où qu'on aille, on finit par en croiser une.
+- **La corruption grandit avec le joueur** : les éclats du décor s'agrandissent à chaque palier de danger. Le sol enregistré, lui, ne bouge pas — les sauvegardes restent valables.
+- **Horizons habités** : six monuments décoratifs — tour éventrée, arche rocheuse, cheminée industrielle, statue au bras cassé, pont suspendu rompu, forteresse écroulée — posés sur une grille de 118 blocs, une case sur deux. Dans n'importe quelle direction, il y a une silhouette au loin. Six géométries fusionnées, six appels de dessin, aucune collision.
+- **Forêts naturelles** : huit sortes d'arbres (petit, classique, grand, dense, mort, brûlé, souche, tronc cassé) avec hauteur, largeur, densité de feuillage, trouées et couronne décalée tirées de la position. Le tronc reste là où il était, donc les forêts connues ne se déplacent pas.
+- **Camp éclairé** : sept lanternes sur perches autour du camp — de vraies torches, donc elles utilisent le pool de lumières existant.
+- **Air de corruption** : dans une zone contaminée, la brume vire à l'or.
+
+Reste à faire : PNJ du camp (forgeron, marchand ambulant, explorateur), poules, enclume animée, fumée des ateliers, ossements et branches au sol, météorites et machines anciennes.
+
 ## Nouveautés 3.11 — le monde prend l'identité « survie voxel cuivrée »
 
 La 3.10 avait harmonisé l'interface ; cette passe harmonise le monde lui-même. Aucune mécanique, aucun équilibrage touché.

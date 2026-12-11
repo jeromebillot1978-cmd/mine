@@ -354,10 +354,13 @@ LM.decor = (function () {
                     else if (r < 0.071) vents.push(x + 0.5, top, z + 0.5);
                     continue;
                 }
-                if (id === ID.stone && zone === 'crystal') {
-                    if (r < 0.06) {
-                        const pal = [[0.5, 0.9, 1], [0.75, 0.6, 1], [0.6, 1, 0.85]][Math.floor(r2 * 3)];
-                        out.crystals.push(ox, top - 0.15, oz, rot, 0.6 + r2 * 0.9, pal[0], pal[1], pal[2]);
+                // 3.12 — Éclats de Lorenite : or en fusion. Ils poussent avec l'avancée du joueur
+                // (part du décor seulement : le sol enregistré ne change pas).
+                if ((id === ID.stone || id === ID.corrupted_stone) && (zone === 'crystal' || id === ID.corrupted_stone)) {
+                    const grow = 1 + (LM.danger ? LM.danger.tier() : 0) * 0.22;
+                    if (r < 0.06 + (id === ID.corrupted_stone ? 0.1 : 0)) {
+                        const pal = [[1, 0.72, 0.26], [1, 0.52, 0.12], [1, 0.88, 0.55]][Math.floor(r2 * 3)];
+                        out.crystals.push(ox, top - 0.15, oz, rot, (0.6 + r2 * 0.9) * grow, pal[0], pal[1], pal[2]);
                         if (r < 0.02) crys.push(ox, top + 0.8, oz);
                     } else if (r < 0.08) out.rocks.push(ox, top - 0.1, oz, rot, 0.4 + r2 * 0.6, 0.45, 0.5, 0.6);
                     continue;
@@ -607,6 +610,109 @@ LM.decor = (function () {
             this._dirty = true;
         },
 
+        // ---------------- 3.12 : monuments d'horizon ----------------
+        // Des silhouettes énormes, purement décoratives, posées sur une grille lâche :
+        // dans n'importe quelle direction, il y a quelque chose à voir au loin.
+        // Six formes fusionnées en six géométries, une instance par monument : six appels de dessin.
+        HZ_STEP: 118,
+        _hzShapes() {
+            const k = [];
+            // 0 — tour abandonnée, éventrée en haut
+            k.push([
+                { x: 0, y: 11, z: 0, w: 7, h: 22, d: 7, c: '#6b5a4a' },
+                { x: 0, y: 23, z: -1.6, w: 7.4, h: 3, d: 3.6, c: '#5d4d3f' },
+                { x: -2.4, y: 24.5, z: 2, w: 2.2, h: 5, d: 2.6, rz: 0.12, c: '#6b5a4a' },
+                { x: 4.6, y: 4, z: 1.5, w: 2.4, h: 8, d: 2.4, rz: -0.18, c: '#5a4a3c' },
+                { x: 0, y: 0.6, z: 0, w: 10, h: 1.2, d: 10, c: '#4e4036' },
+            ]);
+            // 1 — arche rocheuse
+            k.push([
+                { x: -7, y: 8, z: 0, w: 5, h: 16, d: 6, rz: 0.1, c: '#6e5a48' },
+                { x: 7, y: 9, z: 0, w: 5.5, h: 18, d: 6, rz: -0.08, c: '#6e5a48' },
+                { x: 0, y: 17.5, z: 0, w: 12, h: 4, d: 5.5, c: '#73604d' },
+                { x: -1, y: 20, z: 0, w: 6, h: 2.5, d: 5, rz: 0.06, c: '#6a5745' },
+            ]);
+            // 2 — cheminée industrielle et son bâti
+            k.push([
+                { x: 0, y: 16, z: 0, w: 4.4, h: 32, d: 4.4, c: '#5a4a44' },
+                { x: 0, y: 31, z: 0, w: 5.4, h: 2, d: 5.4, c: '#4a3c38' },
+                { x: 5, y: 3.5, z: 2, w: 9, h: 7, d: 8, c: '#4e4440' },
+                { x: 5, y: 7.6, z: 2, w: 9.6, h: 1, d: 8.6, rz: 0.04, c: '#3f3733' },
+                { x: -4.5, y: 2, z: -3, w: 4, h: 4, d: 4, ry: 0.5, c: '#514540' },
+            ]);
+            // 3 — statue oubliée, bras cassé
+            k.push([
+                { x: 0, y: 2, z: 0, w: 9, h: 4, d: 9, c: '#5f5349' },
+                { x: 0, y: 11, z: 0, w: 4.5, h: 14, d: 3.4, c: '#6d6054' },
+                { x: 0, y: 19.5, z: 0, w: 3.4, h: 3.4, d: 3.4, c: '#75685b' },
+                { x: -3.6, y: 14, z: 0, w: 2, h: 7, d: 2, rz: 0.55, c: '#6d6054' },
+                { x: 4.2, y: 4.5, z: 1, w: 2, h: 5, d: 2, rz: 1.25, c: '#60544a' },   // bras tombé au sol
+            ]);
+            // 4 — pont suspendu cassé
+            k.push([
+                { x: -11, y: 9, z: 0, w: 4, h: 18, d: 4, c: '#5c4c42' },
+                { x: 11, y: 9, z: 0, w: 4, h: 18, d: 4, c: '#5c4c42' },
+                { x: -8, y: 15.5, z: 0, w: 9, h: 1.2, d: 4.5, rz: -0.05, c: '#4a3c30' },
+                { x: 8.5, y: 15.2, z: 0, w: 8, h: 1.2, d: 4.5, rz: 0.07, c: '#4a3c30' },
+                { x: -4.2, y: 13.4, z: 0, w: 3.5, h: 1, d: 4, rz: -0.5, c: '#44382d' },
+                { x: -11, y: 18.5, z: 0, w: 5, h: 1.6, d: 5, c: '#50423a' },
+                { x: 11, y: 18.5, z: 0, w: 5, h: 1.6, d: 5, c: '#50423a' },
+            ]);
+            // 5 — forteresse écroulée
+            k.push([
+                { x: -9, y: 7, z: 0, w: 6, h: 14, d: 6, c: '#63534a' },
+                { x: 9, y: 5, z: 1, w: 5.5, h: 10, d: 6, rz: 0.06, c: '#5d4e45' },
+                { x: 0, y: 4, z: 0, w: 14, h: 8, d: 5, c: '#5a4b43' },
+                { x: 0, y: 8.6, z: 0, w: 14.6, h: 1.4, d: 5.6, c: '#4d4038' },
+                { x: -9, y: 14.6, z: 0, w: 6.6, h: 1.4, d: 6.6, c: '#4d4038' },
+                { x: 2, y: 10.5, z: -0.5, w: 3, h: 5, d: 3, rz: -0.3, c: '#58494a' },
+            ]);
+            return k;
+        },
+        _initHorizon() {
+            const shapes = this._hzShapes();
+            this._hz = shapes.map((parts) => {
+                const m = new THREE.InstancedMesh(tiltedBoxes(parts),
+                    new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), 14);
+                m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                m.frustumCulled = false;
+                m.count = 0;
+                m.renderOrder = -2;
+                this.scene.add(m);
+                return m;
+            });
+            this._hzCell = null;
+        },
+        _updateHorizon(P, fog) {
+            if (!this._hz) this._initHorizon();
+            const W = LM.world, STEP = this.HZ_STEP;
+            const ci = Math.round(P.x / STEP), cj = Math.round(P.z / STEP);
+            if (this._hzCell !== ci + ',' + cj) {
+                this._hzCell = ci + ',' + cj;
+                const counts = this._hz.map(() => 0);
+                const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+                for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) {
+                    const pick = W.hash2(i, j, C.SEED + 8801);
+                    if (pick > 0.5) continue;                                   // une case sur deux porte un monument
+                    const kind = Math.floor(W.hash3(i, j, 1, C.SEED + 8802) * this._hz.length) % this._hz.length;
+                    const x = i * STEP + (W.hash2(i, j, C.SEED + 8803) - 0.5) * STEP * 0.6;
+                    const z = j * STEP + (W.hash2(j, i, C.SEED + 8804) - 0.5) * STEP * 0.6;
+                    if (Math.hypot(x, z) < 90) continue;                        // on laisse le camp dégagé
+                    if (Math.abs(x) > C.WORLD_RADIUS || Math.abs(z) > C.WORLD_RADIUS) continue;
+                    const mesh = this._hz[kind];
+                    if (counts[kind] >= 14) continue;
+                    const y = W.terrainHeight(Math.round(x), Math.round(z)) + W.heightOffset;
+                    const s = 0.9 + W.hash2(i + 5, j - 3, C.SEED + 8805) * 1.1;
+                    q.setFromAxisAngle(v.set(0, 1, 0), W.hash2(i - 2, j + 7, C.SEED + 8806) * 6.283);
+                    m4.compose(v.set(x, y - 2, z), q, sc.set(s, s * (0.85 + W.hash2(i, j, C.SEED + 8807) * 0.5), s));
+                    mesh.setMatrixAt(counts[kind]++, m4);
+                }
+                this._hz.forEach((mesh, i) => { mesh.count = counts[i]; mesh.instanceMatrix.needsUpdate = true; });
+            }
+            // Les monuments se fondent dans la brume du moment : ils appartiennent au décor, pas au premier plan
+            for (const mesh of this._hz) mesh.material.color.setHex(0xffffff).lerp(fog, 0.7);
+        },
+
         // ---------------- 3.11 : feu de camp ----------------
         // Le camp est le seul endroit du monde avec un vrai foyer : pierres, bûches,
         // flammes qui vacillent, lumière chaude et braises. Il n'existe qu'en Survie.
@@ -832,7 +938,7 @@ LM.decor = (function () {
                     case 'ruin': { const m = new THREE.Mesh(new THREE.BoxGeometry(9, 3, 9), basic(0x6d7466)); m.position.y = 1.5; g.add(m); base.set(0x6d7466); break; }
                     case 'giant_crystal': {
                         near = new THREE.Group();
-                        const mat = basic(0x9ff3ff, { fog: false });
+                        const mat = basic(0xffb347, { fog: false });
                         const parts = [[0, 0, 0, 2.2, 13, 0], [2.2, 0, 1, 1.2, 7, 0.35], [-2, 0, -0.8, 1.3, 8, -0.3], [0.6, 0, -2, 0.9, 5, 0.25], [-1, 0, 2, 0.8, 4.5, -0.2]];
                         // les 5 pointes sont fusionnées en une seule géométrie (1 appel de rendu)
                         const pos = [];
@@ -845,7 +951,7 @@ LM.decor = (function () {
                         const geo = new THREE.BufferGeometry();
                         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
                         near.add(new THREE.Mesh(geo, mat));
-                        g.add(near); base.set(0x9ff3ff);
+                        g.add(near); base.set(0xffb347);
                         break;
                     }
                     // 3.5 — Champ de bataille et camps détruits : colonne de fumée visible de très loin
@@ -1132,6 +1238,7 @@ LM.decor = (function () {
             if (!ctx.paused) {
                 this._updateArmy(dt, P); this._updateDust(dt, P, ctx.night);
                 this._updateCampfire(dt, P); this._updatePortalFx(dt, P);
+                this._updateHorizon(P, ctx.fog);
             }
             const h = window.innerHeight || 720;
             this._amb.soft.mat.uniforms.uScale.value = this._amb.glow.mat.uniforms.uScale.value = h * 0.6;
