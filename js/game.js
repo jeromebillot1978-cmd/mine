@@ -1303,8 +1303,14 @@ LM.game = {
         // 3.3.2 : plus de délai maison entre deux pubs — la Bridge Playgama décide de la fréquence
         // (règle 7 du SDK). Le jeu choisit seulement les moments : pas pendant le tutoriel.
         if (!LM.platform.active || !this.started) return false;
-        if (document.visibilityState !== 'visible' || !document.hasFocus()) return false;   // jamais dans un onglet caché
-        if (LM.tutorial && LM.tutorial.active()) return false;
+        // 3.21.5 : on ne teste plus document.hasFocus(). Sur Playgama le jeu tourne dans une
+        // iframe : un clic sur la page autour lui retire le focus, et la pub était refusée
+        // alors que le joueur est bien là. visibilityState suffit pour l'onglet caché.
+        if (document.visibilityState !== 'visible') return false;
+        // 3.21.5 : seule la toute première étape du tutoriel interdit une coupure publicitaire.
+        // Avant, les trois étapes la bloquaient, et un testeur en début de partie ne pouvait
+        // jamais en déclencher une (relevé par l'outil de certification).
+        if (LM.tutorial && LM.tutorial.active() && LM.tutorial.st && LM.tutorial.st().step === 0) return false;
         return true;
     },
     // Lance la pub si c'est permis ; la promesse se résout quand le jeu peut continuer

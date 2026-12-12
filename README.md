@@ -35,6 +35,17 @@ Cette version est destinée à être publiée comme **mise à jour de la page Lo
   Progression dans la sauvegarde (`stats.tutorial`) ; les joueurs existants ne le voient pas.
 - **Coffre quotidien** pour les joueurs qui reviennent, qui grossit avec la **série de jours consécutifs** (affichée dans le menu pause).
 
+## 3.21.5 — l'interstitielle refusait de se déclencher
+
+Deux conditions de trop empêchaient toute coupure publicitaire, relevées pendant la certification.
+
+- **Le focus du document.** Le jeu exigeait `document.hasFocus()`. Sur Playgama il tourne dans une
+  iframe : dès que le joueur clique sur la page autour, le document du jeu perd le focus et la pub
+  était refusée alors que le joueur est bien là. Condition retirée ; `visibilityState` suffit pour
+  écarter un onglet caché.
+- **Le tutoriel entier.** Les trois étapes bloquaient les interstitielles. Un testeur en début de
+  partie ne pouvait donc jamais en déclencher une. Seule la première étape les interdit désormais.
+
 ## 3.21.4 — sauvegardes : l'outil de certification ne voyait rien passer
 
 Le test « Game Saves » de Playgama répondait « la plateforme n'a détecté aucune tentative
