@@ -1526,6 +1526,26 @@ LM.decor = (function () {
                     p.s = 0.05 + rnd() * 0.05; p.r = 1; p.g = 0.6; p.b = 0.22; p.a = 0.95;
                 });
             }
+            // 3.25.2 — Le four du camp fume en permanence et crache des braises quand une
+            // fournée cuit. Sans ça le bloc ne se remarque pas, et le joueur ne voit pas non
+            // plus que sa fonte tourne.
+            const WB = LM.world.base;
+            if (WB && Math.hypot(P.x - (WB.x - 2), P.z - (WB.z + 1)) < 40) {
+                const fx = WB.x - 2, fz = WB.z + 1, fy = WB.floor + 2;
+                const cuit = LM.smelt && LM.game && LM.smelt.busy(LM.game);
+                emit('smsmoke', cuit ? 7 : 3, A.soft, (p) => {
+                    p.kind = 0; p.max = 2.6 + rnd() * 1.8;
+                    p.x = fx + (rnd() - 0.5) * 0.5; p.z = fz + (rnd() - 0.5) * 0.5; p.y = fy + 0.1;
+                    p.vx = (rnd() - 0.5) * 0.2; p.vy = 0.6 + rnd() * 0.4; p.vz = (rnd() - 0.5) * 0.2;
+                    p.s = 0.16 + rnd() * 0.18; p.r = 0.46; p.g = 0.44; p.b = 0.42; p.a = cuit ? 0.55 : 0.32;
+                });
+                if (cuit) emit('smember', 3, A.glow, (p) => {
+                    p.kind = 0; p.max = 1 + rnd() * 0.8;
+                    p.x = fx + (rnd() - 0.5) * 0.4; p.z = fz + (rnd() - 0.5) * 0.4; p.y = fy;
+                    p.vx = (rnd() - 0.5) * 0.4; p.vy = 0.7 + rnd() * 0.6; p.vz = (rnd() - 0.5) * 0.4;
+                    p.s = 0.05 + rnd() * 0.04; p.r = 1; p.g = 0.58; p.b = 0.2; p.a = 0.95;
+                });
+            }
             if (cs.length && Math.hypot(P.x, P.z) < 60) emit('csmoke', cs.length, A.soft, (p) => {        // cheminées du camp
                 const i = Math.floor(rnd() * (cs.length / 3)) * 3;
                 p.kind = 4; p.max = 3.5 + rnd(); p.x = cs[i] + (rnd() - 0.5) * 0.2; p.y = cs[i + 1]; p.z = cs[i + 2] + (rnd() - 0.5) * 0.2;

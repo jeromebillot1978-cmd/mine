@@ -1005,6 +1005,10 @@
             // porter ses deux stations, comme il porte le comptoir.
             put(-2, P + 1, 1, ID.furnace);
             put(2, P + 1, 1, ID.workbench);
+            // 3.25.2 : une torche contre chaque station. Le four est un cube gris, impossible
+            // à distinguer d'un bloc de pierre sans repère.
+            put(-1, P + 1, 1, ID.torch);
+            put(1, P + 1, 1, ID.torch);
             put(-3, P + 1, -4, ID.oak_wood); put(-3, P + 2, -4, ID.torch);
             put(3, P + 1, -4, ID.oak_wood); put(3, P + 2, -4, ID.torch);
             put(-3, P + 1, 3, ID.torch); put(3, P + 1, 3, ID.torch);

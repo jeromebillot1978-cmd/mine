@@ -6,6 +6,15 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.25.2 — rendre le four visible
+
+Le four etait bien pose au camp depuis la 3.25.1, mais personne ne le voyait : c'est un cube
+gris a dessus sombre, impossible a distinguer d'un bloc de pierre sur un sol de planches.
+
+- une torche allumee contre le four et contre l'etabli ;
+- le four fume en permanence quand le joueur est a moins de 40 blocs, et crache des braises
+  quand une fournee cuit — ce qui sert aussi de retour visuel sur la fonte en cours.
+
 ## 3.25.1 — correctif : le four et la trouvaille etaient hors de portee
 
 Deux defauts signales a l'essai, confirmes en reproduisant depuis une partie neuve.
