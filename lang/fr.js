@@ -687,6 +687,8 @@ LM_LANG.fr = {
     'death.reviveFree': 'Se relever ici (gratuit)',
     'death.reviveAd': 'Regarder une pub pour se relever ici',
     'death.adUnavailable': 'Pub indisponible ici',
+    'death.reviveLoading': 'Chargement de la pub…',
+    'msg.adRetry': 'Pub indisponible pour le moment — tu peux réessayer.',
     'death.reviveFreeNote': 'Résurrection gratuite disponible : tu gardes tes pièces.',
     'death.reviveAdNote': 'Vie complète et 8 s de protection',
     'death.reviveNext': 'Prochaine résurrection gratuite dans {t}',

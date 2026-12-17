@@ -144,8 +144,11 @@ LM.platform = {
                 if (st === 'rewarded') rewarded = true;
                 if (st === 'closed' || st === 'failed') finish();
             };
-            // Sécurité : sans vidéo ouverte au bout de 5 s, le jeu continue (pub indisponible).
-            timer = setTimeout(() => { if (!opened) finish(); }, 5000);
+            // Sécurité : sans vidéo ouverte au bout de 15 s, le jeu continue (pub indisponible).
+            // 3.26 : 5 s ne suffisaient pas. Une regie met souvent 8 a 12 s a remplir sur mobile
+            // ou au premier appel : le jeu abandonnait, affichait « pub indisponible », et il ne
+            // restait au joueur que la reapparition payante. Remonte par un joueur.
+            timer = setTimeout(() => { if (!opened) finish(); }, 15000);
             try {
                 bridge.advertisement.on(bridge.EVENT_NAME.REWARDED_STATE_CHANGED, onState);
                 bridge.advertisement.showRewarded(placement);

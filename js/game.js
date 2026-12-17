@@ -1543,9 +1543,17 @@ LM.game = {
         if (!free) {
             if (!LM.platform.active) return;
             this._reviving = true;
+            // 3.26 : l'attente peut durer une dizaine de secondes le temps que la regie
+            // remplisse. Sans retour a l'ecran, le joueur croit que le bouton est casse.
+            const rv = document.getElementById('btn-revive'), tx = document.getElementById('btn-revive-txt');
+            const avant = tx ? tx.textContent : '';
+            if (tx) tx.textContent = LM.t('death.reviveLoading');
+            if (rv) rv.disabled = true;
             const ok = await LM.platform.rewarded('revive');
             this._reviving = false;
-            if (!ok) { LM.ui.toast(LM.t('msg.adUnavailable'), 'warn'); return; }
+            if (tx) tx.textContent = avant;
+            if (rv) rv.disabled = false;
+            if (!ok) { LM.ui.toast(LM.t('msg.adRetry'), 'warn'); return; }
         } else this.stats.freeReviveAt = Date.now();
         LM.platform.track('revive', { free, cause: this._death.cause });
         this.coins += this._death.loss;                    // les pièces perdues sont rendues

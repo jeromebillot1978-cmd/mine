@@ -687,6 +687,8 @@ LM_LANG.en = {
     'death.reviveFree': 'Get up here (free)',
     'death.reviveAd': 'Watch an ad to get up here',
     'death.adUnavailable': 'Ad unavailable here',
+    'death.reviveLoading': 'Loading the ad…',
+    'msg.adRetry': 'No ad available right now — you can try again.',
     'death.reviveFreeNote': 'Free revive available: you keep your coins.',
     'death.reviveAdNote': 'Full health and 8s of protection',
     'death.reviveNext': 'Next free revive in {t}',

@@ -6,6 +6,23 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.26.0 — la pub pour se relever echouait
+
+Remonte par un joueur : « regarder une pub pour revivre ne fonctionne pas, il faut depenser
+des sous ». Confirme dans le code.
+
+`platform.rewarded()` abandonnait si la video n'etait pas **ouverte** au bout de 5 secondes.
+Une regie met couramment 8 a 12 secondes a remplir sur mobile, ou au tout premier appel d'une
+session. Le jeu concluait « pub indisponible », et il ne restait au joueur que la reapparition,
+qui coute des pieces. D'ou la remontee : la pub ne marche pas, donc on paie.
+
+- l'attente avant ouverture passe de 5 s a 15 s ;
+- le bouton affiche « Chargement de la pub… » et se bloque pendant l'attente, sinon le joueur
+  croit qu'il est casse ;
+- si la pub echoue vraiment, le message invite a reessayer au lieu d'annoncer une indisponibilite.
+
+Verifie avec une regie simulee qui ouvre a 9 secondes : echec avant, relance accordee apres.
+
 ## 3.25.2 — rendre le four visible
 
 Le four etait bien pose au camp depuis la 3.25.1, mais personne ne le voyait : c'est un cube
