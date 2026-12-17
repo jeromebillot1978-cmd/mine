@@ -6,20 +6,23 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
-## 3.22.0 — telemetrie : pourquoi les joueurs partent
+## 3.23.0 — monetisation : viser la valeur, pas la frequence
 
-Aucun nouvel evenement : `progression_started / completed / failed / abandoned` existaient deja
-et couvrent le tutoriel, les quetes, les missions et les boss. Trois champs ont ete ajoutes pour
-expliquer les abandons que montrent les chiffres du 11 au 17 decembre :
+Aucune interstitielle supplementaire : le rebond est a 44,4 % pour un seuil plateforme a 30 %.
+Les 242 interstitielles `failed` de la semaine ne sont pas une perte — le pont saute
+volontairement les appels trop rapproches et le jeu continue, comme la doc du SDK le prevoit.
 
-- `where` sur les morts et les abandons : `camp` (<=18 blocs de la base), `near` (<=60), `far`.
-  Sert a savoir si les tueurs frappent dans le camp ou au loin.
-- `deaths` et `last_cause` : nombre de morts depuis le debut de la session et ce qui a tue le
-  joueur en dernier, pour relier une mort a la fermeture de la page.
-- `exit_kind` sur `progression_abandoned` : `pagehide` (fermeture sure) ou `hidden`.
-  `progression_abandoned` est desormais aussi envoye quand la page reste cachee 20 secondes,
-  car `pagehide` ne part pas toujours sur mobile et en iframe. Un simple aller-retour
-  d'onglet est annule et n'envoie rien.
+- `preloadOnStart: pause_point` ajoute a la config du pont : la premiere interstitielle est
+  prechargee des l'initialisation au lieu d'etre demandee a froid.
+- Le delai de securite de l'interstitielle passe de 3 s a 8 s : 3 s coupait des regies lentes
+  sur mobile avant qu'elles aient rempli.
+- Se relever par pub rend desormais **toute la vie et 8 s de protection**, contre 60 % et 3 s
+  pour la relance gratuite, inchangee. Sur 265 relances, 207 etaient gratuites et 58 seulement
+  par pub : le gratuit cannibalisait la recompensee. La pub devient un choix de valeur, et le
+  gratuit n'est pas durci pour ne pas abimer la retention.
+- L'ecran de mort annonce ce que la pub apporte au lieu d'afficher seulement le compte a rebours.
+- La roue : un message une fois par session au camp quand le tour gratuit du jour est disponible
+  (34 sessions sur 849 l'avaient lancee ; la pastille rouge seule ne suffisait pas).
 
 ## Playgama
 

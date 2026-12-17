@@ -1519,7 +1519,12 @@ LM.game = {
         rv.disabled = !free && !LM.platform.active;
         $('btn-revive-txt').textContent = free ? LM.t('death.reviveFree') : (LM.platform.active ? LM.t('death.reviveAd') : LM.t('death.adUnavailable'));
         const left = Math.ceil(this.freeReviveLeft() / 1000);
-        $('revive-note').textContent = survival ? (free ? LM.t('death.reviveFreeNote') : LM.t('death.reviveNext', { t: mmss(left) })) : '';
+        // 3.22 : quand le gratuit est en recharge, on dit ce que la pub apporte au lieu de ne
+        // montrer que le compte à rebours — la pub n'était choisie que dans 58 relances sur 265.
+        $('revive-note').textContent = survival
+            ? (free ? LM.t('death.reviveFreeNote')
+                    : LM.t('death.reviveAdNote') + ' · ' + LM.t('death.reviveNext', { t: mmss(left) }))
+            : '';
         $('btn-respawn-txt').textContent = d.loss > 0 ? LM.t('death.respawnLoss', { n: d.loss }) : LM.t('death.respawn');
         LM.ui.open('screen-death');
         document.body.classList.remove('dying');
@@ -1539,8 +1544,11 @@ LM.game = {
         this.coins += this._death.loss;                    // les pièces perdues sont rendues
         LM.ui.updateCoins(this.coins);
         this.dead = false;
-        this.health = Math.max(1, Math.ceil(this.maxHealth() * LM.DANGER.REVIVE_HEALTH));
-        this.damageCd = 3;                                   // 3 s d'invincibilité
+        // 3.22 : se relever par la pub rend toute la vie et protège plus longtemps, se relever
+        // gratuitement reste à 60 %. La pub devient un vrai choix, pas un lot de consolation —
+        // et le gratuit n'est pas durci, pour ne pas abîmer la rétention.
+        this.health = free ? Math.max(1, Math.ceil(this.maxHealth() * LM.DANGER.REVIVE_HEALTH)) : this.maxHealth();
+        this.damageCd = free ? 3 : 8;                        // secondes d'invincibilité
         this.sinceDamage = 0;
         const P = LM.player, safe = LM.danger.safePos();
         if (['lava', 'toxic', 'fall', 'rock'].includes(this._death.cause) && safe) P.pos.set(safe[0], safe[1], safe[2]);

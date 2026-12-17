@@ -86,7 +86,8 @@
                 {
                     "id": "pause_point"
                 }
-            ]
+            ],
+            "preloadOnStart": "pause_point"
         }
     }
 }

@@ -253,6 +253,14 @@ LM.adOffers = {
             }
         }
         const wb = document.getElementById('btn-wheel');
-        if (wb) wb.classList.toggle('has-free', g.mode === 'survival' && this.freeSpin());
+        const dispo = g.mode === 'survival' && this.freeSpin();
+        if (wb) wb.classList.toggle('has-free', dispo);
+        // 3.22 : la pastille rouge seule passait inaperçue (34 sessions sur 849 ont lancé la roue).
+        // On le dit une fois par session, quand le joueur est posé au camp.
+        if (dispo && !this._spinHinted && g.started && !g.dead && LM.world.base
+            && Math.hypot(LM.player.pos.x - LM.world.base.x, LM.player.pos.z - LM.world.base.z) < 20) {
+            this._spinHinted = true;
+            LM.ui.toast(LM.t('wheel.freeHint'), 'gold');
+        }
     },
 };

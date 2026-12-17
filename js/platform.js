@@ -112,8 +112,9 @@ LM.platform = {
                 if (st === 'closed') finish(true);
                 if (st === 'failed') finish(false);
             };
-            // Sécurité : sans pub ouverte au bout de 3 s, le jeu continue.
-            let timer = setTimeout(() => { if (!opened) finish(false); }, 3000);
+            // Sécurité : sans pub ouverte au bout de 8 s, le jeu continue.
+            // 3.22 : 3 s coupait des régies lentes sur mobile avant qu'elles aient rempli.
+            let timer = setTimeout(() => { if (!opened) finish(false); }, 8000);
             try {
                 bridge.advertisement.on(bridge.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, onState);
                 bridge.advertisement.showInterstitial();
