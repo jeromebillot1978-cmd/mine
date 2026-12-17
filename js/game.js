@@ -414,7 +414,13 @@ LM.game = {
     },
     _refreshPauseMenu() {
         const tm = document.getElementById('pause-tomorrow');
-        if (tm) { tm.hidden = this.mode !== 'survival'; tm.textContent = LM.onboard.tomorrowText(); }
+        // 3.24 : la file de fonte passe avant le bonus de demain — c'est le rendez-vous que le
+        // joueur s'est donné lui-même, donc la raison de revenir la plus forte.
+        if (tm) {
+            tm.hidden = this.mode !== 'survival';
+            const four = LM.smelt.text(this), trouve = LM.finds.text(this);
+            tm.textContent = [four, trouve, LM.onboard.tomorrowText()].filter(Boolean).join(' · ');
+        }
         document.getElementById('btn-mode-survival').classList.toggle('active', this.mode === 'survival');
         document.getElementById('btn-mode-creative').classList.toggle('active', this.mode === 'creative');
         document.getElementById('btn-cycle').classList.toggle('active', this.cycleAuto);
@@ -798,6 +804,7 @@ LM.game = {
             return;
         }
         this.stats.mined++;
+        LM.finds.onMine(this);              // 3.24 : progression vers la trouvaille du jour
         if (-hit.y > (this.stats.maxDepth || 0)) {
             this.stats.maxDepth = -hit.y;
             LM.progress.checkAchievements(this);

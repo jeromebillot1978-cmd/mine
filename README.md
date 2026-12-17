@@ -6,6 +6,25 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.24.0 — revenir demain : le four et la trouvaille du jour
+
+Deux mecaniques qui se repondent : l'une dit QUAND revenir, l'autre POURQUOI.
+
+**File de fonte hors-ligne.** Le four du camp accepte desormais une fournee : le joueur
+enfourne 4 unites d'une recette existante (verre, briques, viande cuite, ragout, bombes),
+les ingredients sont pris tout de suite et la cuisson avance en temps reel, jeu ferme compris
+— 20 minutes par unite, 1 h 20 la fournee, 4 h au maximum. Une seule serie a la fois, rien
+n'est perdu si le joueur ne revient pas. L'etat vit dans `stats`, deja sauvegarde en bloc.
+
+**Trouvaille du jour.** Un pool FINI de douze trophees tourne, un par jour. L'objet est
+nommee la veille sur l'ecran de pause et l'ecran de mort — la ou regarde un joueur qui
+s'arrete — et il s'obtient en minant 30 blocs dans la journee, pas en se connectant. Le
+joueur doit donc jouer pour l'avoir. Les trophees sont cosmetiques : aucune puissance, pour
+ne pas casser les talents, les niveaux de camp et les rangs.
+
+La ligne de pause affiche maintenant, dans l'ordre : l'etat du four, la trouvaille du jour,
+puis le bonus de connexion.
+
 ## 3.23.0 — monetisation : viser la valeur, pas la frequence
 
 Aucune interstitielle supplementaire : le rebond est a 44,4 % pour un seuil plateforme a 30 %.

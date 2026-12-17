@@ -434,6 +434,18 @@ LM.ui = {
             }
         } else if (this._shopTab === 'craft') {
             let station = null;
+            // 3.24 : état de la file de fonte, en tête quand le joueur consulte son four
+            if (this._stationFilter === 'furnace' && LM.smelt.st(g)) {
+                const h = document.createElement('div');
+                h.className = 'shop-sub';
+                h.textContent = LM.t('shop.station.furnace');
+                box.appendChild(h);
+                const pret = LM.smelt.ready(g), rcq = LM.smelt.recipe(g);
+                const keyq = rcq && (rcq.bomb || rcq.mat || rcq.out);
+                row('furnace', LM.t('smelt.title'), LM.smelt.text(g),
+                    LM.t('smelt.collect'), pret > 0, () => { LM.smelt.collect(g); this.renderShop(); }, false);
+                if (keyq) { /* l'icône de la ligne reste le four : le contenu est dit dans le texte */ }
+            }
             for (const rc of LM.RECIPES) {
                 if (this._stationFilter && rc.station !== this._stationFilter && rc.station !== 'hand') continue;
                 if (rc.station !== station) {
@@ -454,6 +466,16 @@ LM.ui = {
                 const title = plain ? LM.t('item.' + key) : (rc.qty + ' × ' + LM.t('item.' + key));
                 const desc = LM.t('shop.craftCost', { cost }) + (near ? '' : ' · ' + LM.t('shop.needStation', { name: LM.t('item.' + stKey) }));
                 row(key, title, desc, owned ? LM.t('shop.owned') : LM.t('shop.craftBtn'), ok && !owned && near, () => g.craft(rc), owned);
+                // 3.24 : au four, une seconde ligne permet d'enfourner une série qui cuit hors-ligne
+                if (rc.station === 'furnace' && !owned) {
+                    const n = LM.SMELT_BATCH;
+                    const assez = Object.keys(rc.inputs).every(k => g._stock(k) >= rc.inputs[k] * n);
+                    const libre = !LM.smelt.st(g);
+                    row(key, LM.t('smelt.row', { n: (rc.qty || 1) * n, item: LM.t('item.' + key) }),
+                        LM.t('smelt.rowDesc', { t: LM.smelt._mmss(n * LM.SMELT_MS), cost: Object.keys(rc.inputs).map(k => rc.inputs[k] * n + ' ' + LM.t('item.' + k)).join(', ') }),
+                        LM.t('smelt.queue'), assez && near && libre,
+                        () => { LM.smelt.queue(g, rc, n); this.renderShop(); }, false);
+                }
             }
         } else if (this._shopTab === 'upgrades') {
             LM.PICKAXES.forEach((p, i) => {
