@@ -7,6 +7,11 @@
 //   progression_abandoned  le joueur quitte la page pendant l'étape (envoyé au mieux)
 // Le champ `track` dit de quel parcours il s'agit :
 //   tutorial (tuto_1..tuto_3), quest (q_*), mission (pl1..cr3), boss (stone_golem, spider_queen, magma_king), flat (build)
+// Champs ajoutés en 3.22 pour expliquer les abandons :
+//   where      zone bornée où le joueur se trouve : camp (≤18 blocs), near (≤60), far
+//   deaths     nombre de morts depuis le début de la session
+//   last_cause ce qui l'a tué en dernier, au moment où il quitte
+//   exit_kind  pagehide (fermeture sûre) ou hidden (page quittée sans retour au bout de 20 s)
 // Les identifiants sont tous en nombre fini (jamais un score, un niveau libre ou un texte).
 // La session, le temps de jeu et les pubs sont déjà mesurés par le Bridge : on ne les renvoie pas.
 LM.telemetry = {
@@ -14,6 +19,20 @@ LM.telemetry = {
     _sent: new Set(),    // "parcours:étape" déjà annoncés pendant cette session
     _tick: 0,
     _exitSent: false,
+    _deaths: 0,          // morts depuis le début de la session
+    _lastCause: null,    // ce qui a tué le joueur la dernière fois
+    _hideT: null,        // minuterie « la page est cachée »
+
+    // Où le joueur se trouve, en trois zones bornées (jamais une coordonnée)
+    _where() {
+        const b = LM.world && LM.world.base, P = LM.player && LM.player.pos;
+        if (!b || !P) return undefined;
+        const d = Math.hypot(P.x - b.x, P.z - b.z);
+        return d <= 18 ? 'camp' : d <= 60 ? 'near' : 'far';
+    },
+
+    // Appelé une fois par mort, avant les échecs d'étape
+    death(cause) { this._deaths++; this._lastCause = cause || 'mob'; },
 
     _send(name, track, id, idx, extra) {
         const g = LM.game;
@@ -41,7 +60,9 @@ LM.telemetry = {
     },
     fail(track, id, idx, extra) {
         const s = this._stepSeconds(track, id);
-        this._send('progression_failed', track, id, idx, Object.assign(s !== undefined ? { step_s: s } : {}, extra));
+        // where / deaths : pour savoir si le joueur meurt dans le camp ou au loin, et combien de fois
+        this._send('progression_failed', track, id, idx, Object.assign(
+            s !== undefined ? { step_s: s } : {}, { where: this._where(), deaths: this._deaths }, extra));
     },
 
     // Mort du joueur : échec de l'étape du tutoriel et du boss en cours
@@ -82,7 +103,7 @@ LM.telemetry = {
 
     // Le joueur ferme ou quitte la page : on dit à quelle étape il s'est arrêté.
     // Une seule fois par session ; l'envoi peut se perdre si le navigateur coupe trop vite.
-    onExit() {
+    onExit(kind) {
         if (this._exitSent || !LM.game || !LM.game.started) return;
         this._exitSent = true;
         const c = this._cur, track = c.tutorial ? 'tutorial' : c.boss ? 'boss' : c.quest ? 'quest' : c.flat ? 'flat' : c.mission ? 'mission' : null;
@@ -90,12 +111,26 @@ LM.telemetry = {
         this._send('progression_abandoned', track, c[track].id, c[track].idx, {
             step_s: this._stepSeconds(track, c[track].id),
             play_s: Math.round(LM.game._sessionPlay || 0),
+            exit_kind: kind || 'pagehide',   // pagehide = fermeture sûre, hidden = page quittée sans retour
+            where: this._where(),
+            deaths: this._deaths,
+            last_cause: this._lastCause || undefined,
         });
     },
     // Nouveau monde (Survie ↔ Monde plat) : plus d'étape en cours
     reset() { this._cur = {}; this._boss = null; },
     init() {
-        window.addEventListener('pagehide', () => this.onExit());
+        window.addEventListener('pagehide', () => this.onExit('pagehide'));
+        // Sur mobile et en iframe, « pagehide » ne part pas toujours : on se rabat sur la
+        // page cachée. Un simple changement d'onglet ne compte pas — on n'envoie que si
+        // le joueur n'est pas revenu au bout de 20 s, sinon on annule.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (this._hideT === null) this._hideT = setTimeout(() => { this._hideT = null; this.onExit('hidden'); }, 20000);
+            } else if (this._hideT !== null) {
+                clearTimeout(this._hideT); this._hideT = null;
+            }
+        });
         // Vérifie l'étape en cours une fois par seconde, même quand une fenêtre est ouverte
         setInterval(() => { try { this.update(1); } catch (e) { /* jamais bloquant */ } }, 1000);
     },

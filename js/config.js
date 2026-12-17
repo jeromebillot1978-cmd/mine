@@ -5,7 +5,7 @@
 'use strict';
 window.LM = window.LM || {};
 
-LM.VERSION = '3.21.5';
+LM.VERSION = '3.22.0';
 
 LM.CFG = {
     CHUNK: 16,

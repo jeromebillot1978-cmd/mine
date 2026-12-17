@@ -6,6 +6,21 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.22.0 — telemetrie : pourquoi les joueurs partent
+
+Aucun nouvel evenement : `progression_started / completed / failed / abandoned` existaient deja
+et couvrent le tutoriel, les quetes, les missions et les boss. Trois champs ont ete ajoutes pour
+expliquer les abandons que montrent les chiffres du 11 au 17 decembre :
+
+- `where` sur les morts et les abandons : `camp` (<=18 blocs de la base), `near` (<=60), `far`.
+  Sert a savoir si les tueurs frappent dans le camp ou au loin.
+- `deaths` et `last_cause` : nombre de morts depuis le debut de la session et ce qui a tue le
+  joueur en dernier, pour relier une mort a la fermeture de la page.
+- `exit_kind` sur `progression_abandoned` : `pagehide` (fermeture sure) ou `hidden`.
+  `progression_abandoned` est desormais aussi envoye quand la page reste cachee 20 secondes,
+  car `pagehide` ne part pas toujours sur mobile et en iframe. Un simple aller-retour
+  d'onglet est annule et n'envoie rien.
+
 ## Playgama
 
 | Fonction | Implémentation |

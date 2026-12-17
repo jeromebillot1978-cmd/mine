@@ -1485,6 +1485,7 @@ LM.game = {
             if (L.t > (this.stats.bestLife || 0)) { this.stats.bestLife = L.t; this._death.best = L.t > 60; }
             this.coins -= loss;            // appliqué tout de suite (rendu si on se relève)
             LM.ui.updateCoins(this.coins);
+            LM.telemetry.death(this._death.cause);
             { const q = this.currentQuest(); LM.telemetry.fail('quest', q ? q.id : 'all_done', this.questIndex + 1, { night: this.isNight(), cause: this._death.cause, life_s: Math.round(L.t) }); }
             LM.telemetry.onDeath(this._death.cause);
         }
