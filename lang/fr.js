@@ -896,6 +896,7 @@ LM_LANG.fr = {
     'smelt.waiting': 'Four : {item} dans {t}',
     'smelt.someReady': 'Four : {n} × {item} à récupérer · reste {t}',
     'smelt.allReady': 'Four : {n} × {item} t’attendent',
+    'find.close': 'Plus que {n} blocs pour {item}',
     'find.got': 'Trouvaille du jour : {item} !',
     'find.again': 'Tu as déjà {item} — gardé dans tes trophées.',
     'find.todayLeft1': 'Trouvaille du jour : {item} — encore 1 bloc',

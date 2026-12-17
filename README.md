@@ -6,6 +6,21 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.25.1 — correctif : le four et la trouvaille etaient hors de portee
+
+Deux defauts signales a l'essai, confirmes en reproduisant depuis une partie neuve.
+
+**Le camp n'avait ni four ni etabli.** `_nearStation` cherche un vrai bloc a moins de 4 cases ;
+le seul four du monde etait celui d'un lieu rare « camp detruit ». Il fallait donc fabriquer un
+four (8 pierres) et le poser avant d'atteindre la moindre recette de four — autant dire que la
+file de fonte etait invisible. Le camp porte maintenant les deux stations, comme il porte le
+comptoir : four en (-2, +1) et etabli en (+2, +1).
+
+**La trouvaille demandait 30 blocs.** La session mediane fait 1 min 48 : le seuil n'etait
+pratiquement jamais atteint, donc la recompense n'existait pour personne. Ramene a 15 blocs,
+avec un rappel a mi-parcours pendant qu'on mine — sans lui, rien ne bougeait a l'ecran entre
+le debut et la fin.
+
 ## 3.25.0 — l'etagere a trophees
 
 Les trouvailles du jour se posent desormais au camp, sur une etagere de bois a douze socles

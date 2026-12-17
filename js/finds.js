@@ -17,7 +17,9 @@ LM.FINDS = [
     'carved_rune', 'glass_float', 'copper_key', 'star_shard',
     'wolf_totem', 'clay_whistle', 'iron_cog', 'amber_drop',
 ];
-LM.FIND_NEED = 30;   // blocs à miner dans la journée pour mériter la trouvaille
+LM.FIND_NEED = 15;   // blocs à miner dans la journée pour mériter la trouvaille
+// 3.25.1 : 30 blocs étaient hors d'atteinte d'une session médiane (1 min 48) — la trouvaille
+// restait invisible pour presque tout le monde, donc sans effet sur le retour.
 
 LM.finds = {
     _day() { return Math.floor(Date.now() / 86400000); },
@@ -42,6 +44,10 @@ LM.finds = {
         const s = this._st(g);
         if (s.got) return;
         s.n++;
+        // un rappel à mi-chemin : sans lui, rien ne bouge à l'écran pendant qu'on mine
+        if (s.n === Math.ceil(LM.FIND_NEED / 2)) {
+            LM.ui.toast(LM.t('find.close', { n: LM.FIND_NEED - s.n, item: this.name(this.today()) }), 'gold');
+        }
         if (s.n < LM.FIND_NEED) return;
         s.got = true;
         const id = this.today();

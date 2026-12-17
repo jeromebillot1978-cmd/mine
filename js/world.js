@@ -999,6 +999,12 @@
             }
             const put = (x, y, z, id) => set(x - bx, y, z - bz, id);
             put(this.base.x, P + 1, this.base.z, ID.trader);
+            // 3.25.1 — Un four et un établi au camp. Ils manquaient : il fallait fabriquer un four
+            // (8 pierres) et le poser pour accéder aux recettes du four, donc la file de fonte était
+            // hors de portée de presque tous les joueurs. Le camp est le point de départ : il doit
+            // porter ses deux stations, comme il porte le comptoir.
+            put(-2, P + 1, 1, ID.furnace);
+            put(2, P + 1, 1, ID.workbench);
             put(-3, P + 1, -4, ID.oak_wood); put(-3, P + 2, -4, ID.torch);
             put(3, P + 1, -4, ID.oak_wood); put(3, P + 2, -4, ID.torch);
             put(-3, P + 1, 3, ID.torch); put(3, P + 1, 3, ID.torch);

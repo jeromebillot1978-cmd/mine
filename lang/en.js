@@ -896,6 +896,7 @@ LM_LANG.en = {
     'smelt.waiting': 'Furnace: {item} in {t}',
     'smelt.someReady': 'Furnace: {n} × {item} to collect · {t} left',
     'smelt.allReady': 'Furnace: {n} × {item} waiting for you',
+    'find.close': '{n} blocks left for {item}',
     'find.got': 'Find of the day: {item}!',
     'find.again': 'You already have {item} — kept in your trophies.',
     'find.todayLeft1': 'Find of the day: {item} — 1 block to go',
