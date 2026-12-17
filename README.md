@@ -6,6 +6,27 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.27.0 — proteger le joueur tant qu'il n'a pas de quoi repondre
+
+Remonte par un joueur, confirme par les chiffres : le tueur frappe a 7 et la brute a 11 sur
+20 points de vie. Trois coups, deux coups. Ces creatures sont calibrees pour un joueur arme et
+blinde, mais elles traquent des les premieres minutes, jusque dans le camp.
+
+Les degats encaisses sont desormais multiplies par un facteur qui suit l'equipement reel :
+
+| Etat du joueur                | Facteur | Tueur | Coups pour tuer |
+|-------------------------------|---------|-------|-----------------|
+| tutoriel en cours             | 0,40    | 3     | 7               |
+| tutoriel fini, rien du tout   | 0,50    | 4     | 5               |
+| pioche niveau 2               | 0,60    | 4     | 5               |
+| + epee                        | 0,75    | 5     | 4               |
+| + armure                      | 1,00    | 7     | 3               |
+
+Les bombes ne comptent pas comme une arme. Au-dela du seuil, les degats sont entiers : l'ambiance
+reste celle voulue pour tout joueur equipe, et un coup fait toujours mal (plancher a 1).
+
+Le facteur part avec chaque `progression_failed` sous le champ `guard`, pour mesurer l'effet.
+
 ## 3.26.0 — la pub pour se relever echouait
 
 Remonte par un joueur : « regarder une pub pour revivre ne fonctionne pas, il faut depenser

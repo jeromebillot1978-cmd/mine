@@ -543,6 +543,24 @@ LM.game = {
     // INVENTAIRE
     // =========================================================
     // 2.2 : la Maison ajoute des PV max, l'Entrepôt des places dans le sac
+    // 3.27 — Protection du joueur mal equipe. Les tueurs frappent a 7 et les brutes a 11
+    // sur 20 points de vie : trois coups, deux coups. Ils sont calibres pour un joueur arme
+    // et blinde, mais ils arrivent des les premieres minutes. On reduit leur morsure tant que
+    // le joueur n'a pas de quoi repondre, et on la rend entiere des qu'il est equipe.
+    // Remonte par un joueur, et confirme par la telemetrie : 70 % des morts viennent des tueurs.
+    _damageGuard() {
+        if (this.mode !== 'survival') return 1;
+        if (!(this.stats && this.stats.tutorial && this.stats.tutorial.done)) return 0.4;
+        let s = 0;
+        if (this.armor) s += 2;
+        for (const k in this.weapons) {
+            const w = LM.WEAPONS[k];
+            if (w && w.type !== 'bomb' && this.weapons[k] > 0) { s += 2; break; }
+        }
+        if ((this.pickaxe || 0) >= 2) s += 1;
+        if ((this.healthLevel || 0) >= 1) s += 1;
+        return s >= 5 ? 1 : s >= 3 ? 0.75 : s >= 1 ? 0.6 : 0.5;
+    },
     maxHealth() { return LM.MAX_HEALTH_UPGRADES[this.healthLevel].max + (this.mode === 'survival' ? LM.camp.healthBonus() + LM.missions.healthBonus() : 0); },
     packCapacity() { return LM.BACKPACK[this.backpack].capacity + (this.mode === 'survival' ? LM.camp.packBonus() + LM.missions.bagBonus() + LM.talents.packBonus() : 0); },   // 2.8 : Cœur de golem, Sac du géant ; 3.19 : talent Explorateur
     refreshPack() { if (LM.ui && LM.ui.renderBag) LM.ui.renderBag(); },
@@ -2524,7 +2542,7 @@ LM.game = {
                 monstersEnabled: true,
                 damageEnabled: this._damageEnabled(),
                 safe: (x, z) => this.mode === 'survival' && Math.hypot(x, z) < LM.CFG.BASE_SAFE_RADIUS,
-                onPlayerHit: (dmg, m) => { this.hurt(dmg, m ? m.type : 'mob'); if (m && this.mode === 'survival') LM.danger.poisonFrom(m); },
+                onPlayerHit: (dmg, m) => { this.hurt(Math.max(1, Math.round(dmg * this._damageGuard())), m ? m.type : 'mob'); if (m && this.mode === 'survival') LM.danger.poisonFrom(m); },
                 tier: LM.danger.tier(),
                 hidden: LM.battle.hidden,        // 3.5 : les tueurs perdent la trace du joueur caché
                 danger: this.mode === 'survival' && !this.dead,

@@ -62,7 +62,7 @@ LM.telemetry = {
         const s = this._stepSeconds(track, id);
         // where / deaths : pour savoir si le joueur meurt dans le camp ou au loin, et combien de fois
         this._send('progression_failed', track, id, idx, Object.assign(
-            s !== undefined ? { step_s: s } : {}, { where: this._where(), deaths: this._deaths }, extra));
+            s !== undefined ? { step_s: s } : {}, { where: this._where(), deaths: this._deaths, guard: LM.game._damageGuard ? LM.game._damageGuard() : undefined }, extra));
     },
 
     // Mort du joueur : échec de l'étape du tutoriel et du boss en cours
