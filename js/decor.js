@@ -966,7 +966,49 @@ LM.decor = (function () {
                 this._gc.material.emissiveIntensity = 0.42 + Math.sin(this._gcT * 1.6) * 0.16;
         },
         // 3.15 — Objets du quotidien : ce qui fait un village de pionniers plutôt qu'un poste militaire
+        // 3.24 — Étagère à trophées : les trouvailles du jour se posent ici, visibles au camp.
+        // En vue première personne le joueur ne se voit pas, donc une récompense qu'on ne peut
+        // pas regarder ne vaut rien : c'est le camp qui sert de vitrine.
+        // Les douze socles sont construits une fois ; seule leur visibilité suit la collection.
+        _trophyShelf(g, B, lam, box, at) {
+            const dx = 2.2, dz = -4.6, y = at(dx, dz), X = B.x + dx, Z = B.z + dz;
+            for (const sx of [-1.15, 1.15]) box(0.12, 1.5, 0.12, 0x6b4a2b, X + sx, y + 0.75, Z, 0);   // montants
+            for (let r = 0; r < 3; r++) box(2.5, 0.07, 0.34, 0x8a6338, X, y + 0.52 + r * 0.42, Z, 0);  // planches
+            const mesh = (geo, col, emi) => new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
+                emi ? { color: col, emissive: col, emissiveIntensity: 0.55 } : { color: col }));
+            const T = THREE;
+            const forme = {
+                frost_lantern: () => mesh(new T.BoxGeometry(0.13, 0.19, 0.13), 0x8fd8ea, 1),
+                old_compass: () => mesh(new T.CylinderGeometry(0.1, 0.1, 0.04, 10), 0xb98b46),
+                miner_bell: () => mesh(new T.ConeGeometry(0.1, 0.18, 8), 0xa8761f),
+                cave_fossil: () => mesh(new T.BoxGeometry(0.19, 0.04, 0.14), 0xd6cdb4),
+                carved_rune: () => mesh(new T.BoxGeometry(0.1, 0.22, 0.05), 0x8d939b),
+                glass_float: () => mesh(new T.SphereGeometry(0.1, 10, 8), 0x6fae92),
+                copper_key: () => mesh(new T.BoxGeometry(0.05, 0.21, 0.05), 0xc07a3e),
+                star_shard: () => mesh(new T.OctahedronGeometry(0.11), 0xf5c542, 1),
+                wolf_totem: () => mesh(new T.BoxGeometry(0.12, 0.26, 0.12), 0x5d4733),
+                clay_whistle: () => mesh(new T.CylinderGeometry(0.06, 0.08, 0.17, 7), 0xb5643f),
+                iron_cog: () => mesh(new T.CylinderGeometry(0.11, 0.11, 0.05, 9), 0x6a6f78),
+                amber_drop: () => mesh(new T.SphereGeometry(0.1, 9, 7), 0xd98a1f, 1),
+            };
+            this._trophies = [];
+            LM.FINDS.forEach((id, i) => {
+                const r = Math.floor(i / 4), c = i % 4;
+                const m = (forme[id] || forme.iron_cog)();
+                m.position.set(X - 0.86 + c * 0.57, y + 0.56 + r * 0.42 + 0.1, Z);
+                m.visible = false;
+                g.add(m);
+                this._trophies.push({ id, m });
+            });
+            this._syncTrophies();
+        },
+        // Accorde l'étagère à la collection ; appelée au départ puis une fois par seconde
+        _syncTrophies() {
+            if (!this._trophies || !LM.finds || !LM.game || !LM.game.stats) return;
+            for (const t of this._trophies) t.m.visible = LM.finds.has(LM.game, t.id);
+        },
         _campComfort(g, B, lam, box, at) {
+            this._trophyShelf(g, B, lam, box, at);
             // banc près du feu
             const by = at(-3.2, 5.6);
             box(1.5, 0.12, 0.42, 0x8a6338, B.x - 3.2, by + 0.45, B.z + 5.6, 0.25);
@@ -1081,6 +1123,9 @@ LM.decor = (function () {
             const near = Math.hypot(P.x - c.base.x, P.z - c.base.z) < 56;
             c.g.visible = near;
             if (!near) return;
+            // 3.24 : l'étagère suit la collection, vérifiée une fois par seconde
+            this._trophyT = (this._trophyT || 0) + dt;
+            if (this._trophyT > 1) { this._trophyT = 0; this._syncTrophies(); }
             c.t += dt;
             for (const cl of c.cloth) cl.rotation.x = Math.sin(c.t * 1.1 + cl.userData.sway) * 0.16;
             const W = LM.world;

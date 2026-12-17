@@ -6,6 +6,19 @@ Mine ores, sell your haul, upgrade your pickaxe, dig through five layers down to
 Jeu de minage voxel 3D gratuit pour navigateur (PC, mobile, tablette), préparé pour Playgama.
 Cette version est destinée à être publiée comme **mise à jour de la page LorenMine sur Playgama** : mêmes clés de sauvegarde, la progression des joueurs de LorenMine est reprise.
 
+## 3.25.0 — l'etagere a trophees
+
+Les trouvailles du jour se posent desormais au camp, sur une etagere de bois a douze socles
+pres du sechoir a herbes. Chaque trophee a sa forme et sa couleur ; la lanterne, l'eclat
+d'etoile et la goutte d'ambre sont emissifs et se voient de loin.
+
+En vue premiere personne le joueur ne se voit pas : une recompense qu'on ne peut pas regarder
+ne vaut rien. Le camp sert donc de vitrine, et les socles vides montrent ce qui manque.
+
+Les douze socles sont construits une fois avec le decor du camp ; seule leur visibilite suit
+la collection, verifiee une fois par seconde. Aucun cout de rendu quand le joueur est loin,
+le groupe du camp etant deja masque au-dela de 56 blocs.
+
 ## 3.24.0 — revenir demain : le four et la trouvaille du jour
 
 Deux mecaniques qui se repondent : l'une dit QUAND revenir, l'autre POURQUOI.
